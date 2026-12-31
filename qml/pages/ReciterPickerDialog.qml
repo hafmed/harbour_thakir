@@ -128,11 +128,19 @@ Dialog {
             spacing: Theme.paddingSmall
 
             DialogHeader {
-                title: isRtl
-                       ? ("اختر القارئ (" + quranManager.riwayahName + ")")
-                       : qsTr("Select Reciter (%1)").arg(quranManager.riwayahName)
+                title: isRtl ? "اختيار القارئ" : qsTr("Select Reciter")
                 acceptText: isRtl ? "تأكيد" : qsTr("Confirm")
                 cancelText: isRtl ? "إلغاء" : qsTr("Cancel")
+            }
+
+            Label {
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                anchors.horizontalCenter: parent.horizontalCenter
+                horizontalAlignment: Text.AlignHCenter
+                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
+                color: prayerManager.accentColor
+                text: isRtl ? quranManager.riwayahName : (quranManager.riwayah === 2 ? qsTr("Warsh") : qsTr("Hafs"))
             }
 
             SearchField {
@@ -146,49 +154,129 @@ Dialog {
 
             // Filter Tabs & Sort Controls
             Row {
+                id: reciterFilterRow
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: Theme.paddingSmall
+                layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
+                readonly property real btnHeight: Math.max(
+                    Math.round(Theme.itemSizeExtraSmall * 0.78),
+                    allRecitersLbl.implicitHeight + Theme.paddingSmall * 1.4,
+                    favRecitersLbl.implicitHeight + Theme.paddingSmall * 1.4,
+                    sortRecitersLbl.implicitHeight + Theme.paddingSmall * 1.4
+                )
 
-                Button {
-                    preferredWidth: Math.floor((parent.width - 2 * Theme.paddingSmall) * 0.33)
-                    text: isRtl ? ("الكل (" + prayerManager.formatDigits(allReciters.length.toString()) + ")")
-                                : qsTr("All (%1)").arg(prayerManager.formatDigits(allReciters.length.toString()))
-                    color: !dialog.filterOnlyFavorites ? Theme.highlightColor : Theme.secondaryColor
+                BackgroundItem {
+                    id: allRecitersTab
+                    width: Math.floor((parent.width - 2 * Theme.paddingSmall) * 0.31)
+                    height: reciterFilterRow.btnHeight
                     onClicked: dialog.filterOnlyFavorites = false
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: Theme.paddingSmall
+                        color: !dialog.filterOnlyFavorites ? Theme.rgba(prayerManager.accentColor, 0.22) : Theme.rgba(Theme.primaryColor, 0.08)
+                        border.color: !dialog.filterOnlyFavorites ? prayerManager.accentColor : Theme.rgba(Theme.secondaryColor, 0.28)
+                        border.width: !dialog.filterOnlyFavorites ? 1.5 : 1
+                    }
+
+                    Label {
+                        id: allRecitersLbl
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                        anchors.centerIn: parent
+                        width: Math.max(0, parent.width - Theme.paddingSmall * 1.5)
+                        horizontalAlignment: Text.AlignHCenter
+                        text: isRtl ? ("الكل (" + prayerManager.formatDigits(allReciters.length.toString()) + ")")
+                                    : qsTr("All (%1)").arg(prayerManager.formatDigits(allReciters.length.toString()))
+                        font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
+                        font.bold: !dialog.filterOnlyFavorites
+                        color: !dialog.filterOnlyFavorites ? prayerManager.accentColor : Theme.primaryColor
+                        maximumLineCount: 1
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: Theme.fontSizeTiny
+                    }
                 }
 
-                Button {
-                    preferredWidth: Math.floor((parent.width - 2 * Theme.paddingSmall) * 0.35)
-                    text: {
-                        var _dummy = quranManager.favoriteReciters
-                        var favCount = 0
-                        for (var f = 0; f < allReciters.length; ++f) {
-                            if (quranManager.isReciterFavorite(allReciters[f].id)) favCount++
-                        }
-                        var favFormatted = prayerManager.formatDigits(favCount.toString())
-                        return isRtl ? ("★ المفضلة (" + favFormatted + ")")
-                                     : qsTr("★ Favs (%1)").arg(favFormatted)
-                    }
-                    color: dialog.filterOnlyFavorites ? Theme.highlightColor : Theme.secondaryColor
+                BackgroundItem {
+                    id: favRecitersTab
+                    width: Math.floor((parent.width - 2 * Theme.paddingSmall) * 0.39)
+                    height: reciterFilterRow.btnHeight
                     onClicked: dialog.filterOnlyFavorites = true
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: Theme.paddingSmall
+                        color: dialog.filterOnlyFavorites ? Theme.rgba(prayerManager.accentColor, 0.22) : Theme.rgba(Theme.primaryColor, 0.08)
+                        border.color: dialog.filterOnlyFavorites ? prayerManager.accentColor : Theme.rgba(Theme.secondaryColor, 0.28)
+                        border.width: dialog.filterOnlyFavorites ? 1.5 : 1
+                    }
+
+                    Label {
+                        id: favRecitersLbl
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                        anchors.centerIn: parent
+                        width: Math.max(0, parent.width - Theme.paddingSmall * 1.5)
+                        horizontalAlignment: Text.AlignHCenter
+                        text: {
+                            var _dummy = quranManager.favoriteReciters
+                            var favCount = 0
+                            for (var f = 0; f < allReciters.length; ++f) {
+                                if (quranManager.isReciterFavorite(allReciters[f].id)) favCount++
+                            }
+                            var favFormatted = prayerManager.formatDigits(favCount.toString())
+                            return isRtl ? ("★ المفضلة (" + favFormatted + ")")
+                                         : qsTr("★ Favs (%1)").arg(favFormatted)
+                        }
+                        font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
+                        font.bold: dialog.filterOnlyFavorites
+                        color: dialog.filterOnlyFavorites ? prayerManager.accentColor : Theme.primaryColor
+                        maximumLineCount: 1
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: Theme.fontSizeTiny
+                    }
                 }
 
-                Button {
-                    preferredWidth: parent.width - 2 * Theme.paddingSmall - Math.floor((parent.width - 2 * Theme.paddingSmall) * 0.33) - Math.floor((parent.width - 2 * Theme.paddingSmall) * 0.35)
-                    text: {
-                        if (dialog.sortMode === 0) return isRtl ? "★ أولاً" : "★ First"
-                        if (dialog.sortMode === 1) return isRtl ? "أ - ي" : "A - Z"
-                        return isRtl ? "افتراضي" : "Default"
-                    }
-                    color: Theme.highlightColor
+                BackgroundItem {
+                    id: sortRecitersTab
+                    width: Math.max(0, parent.width - 2 * Theme.paddingSmall - allRecitersTab.width - favRecitersTab.width)
+                    height: reciterFilterRow.btnHeight
                     onClicked: dialog.sortMode = (dialog.sortMode + 1) % 3
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: Theme.paddingSmall
+                        color: Theme.rgba(Theme.primaryColor, 0.08)
+                        border.color: Theme.rgba(Theme.secondaryColor, 0.28)
+                        border.width: 1
+                    }
+
+                    Label {
+                        id: sortRecitersLbl
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                        anchors.centerIn: parent
+                        width: Math.max(0, parent.width - Theme.paddingSmall * 1.5)
+                        horizontalAlignment: Text.AlignHCenter
+                        text: {
+                            if (dialog.sortMode === 0) return isRtl ? "★ أولاً" : "★ First"
+                            if (dialog.sortMode === 1) return isRtl ? "أ - ي" : "A - Z"
+                            return isRtl ? "افتراضي" : "Default"
+                        }
+                        font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
+                        color: prayerManager.accentColor
+                        maximumLineCount: 1
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: Theme.fontSizeTiny
+                    }
                 }
             }
 
             Label {
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                width: parent.width - 2 * Theme.horizontalPageMargin
                 anchors.horizontalCenter: parent.horizontalCenter
-                font.pixelSize: Theme.fontSizeTiny
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                font.pixelSize: Math.round(Theme.fontSizeTiny * prayerManager.fontScale)
                 color: Theme.secondaryColor
                 text: {
                     var sName = dialog.sortMode === 0
@@ -214,7 +302,7 @@ Dialog {
 
         delegate: ListItem {
             id: item
-            contentHeight: Theme.itemSizeMedium
+            contentHeight: Math.max(Theme.itemSizeMedium, reciterTextCol.implicitHeight + Theme.paddingMedium * 1.5)
 
             readonly property bool isCurrent: reciterId === dialog.selectedReciterId
             readonly property bool isFav: isFavorite
@@ -231,7 +319,7 @@ Dialog {
                     verticalCenter: parent.verticalCenter
                 }
                 source: "image://theme/icon-m-speaker"
-                color: item.isCurrent ? Theme.highlightColor : Theme.primaryColor
+                color: item.isCurrent ? prayerManager.accentColor : Theme.primaryColor
                 opacity: item.isCurrent ? 1.0 : 0.35
             }
 
@@ -249,7 +337,7 @@ Dialog {
                 Icon {
                     id: checkIcon
                     source: "image://theme/icon-m-accept"
-                    color: Theme.highlightColor
+                    color: prayerManager.accentColor
                     visible: item.isCurrent
                     anchors.verticalCenter: parent.verticalCenter
                 }
@@ -266,6 +354,7 @@ Dialog {
             }
 
             Column {
+                id: reciterTextCol
                 anchors {
                     left: isRtl ? actionRow.right : speakerIcon.right
                     right: isRtl ? speakerIcon.left : actionRow.left
@@ -273,23 +362,26 @@ Dialog {
                     rightMargin: Theme.paddingMedium
                     verticalCenter: parent.verticalCenter
                 }
+                spacing: 2
 
                 Label {
+                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                     width: parent.width
                     text: isRtl ? nameAr : (nameEn.length > 0 ? nameEn : nameAr)
-                    color: item.isCurrent ? Theme.highlightColor : Theme.primaryColor
+                    color: item.isCurrent ? prayerManager.accentColor : Theme.primaryColor
                     font.bold: item.isCurrent || item.isFav
-                    truncationMode: TruncationMode.Fade
+                    wrapMode: Text.Wrap
                     horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                 }
 
                 Label {
+                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                     width: parent.width
                     visible: isRtl && nameEn.length > 0 && nameEn !== nameAr
                     text: nameEn
-                    font.pixelSize: Theme.fontSizeTiny
+                    font.pixelSize: Math.round(Theme.fontSizeTiny * prayerManager.fontScale)
                     color: Theme.secondaryColor
-                    truncationMode: TruncationMode.Fade
+                    wrapMode: Text.Wrap
                     horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                 }
             }

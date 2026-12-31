@@ -68,44 +68,48 @@ CoverBackground {
         spacing: Theme.paddingSmall
 
         Label {
+            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
             anchors.horizontalCenter: parent.horizontalCenter
             text: prayerManager.hasCity ? prayerManager.cityName : (prayerManager.appLanguage, qsTr("Athan"))
-            font.pixelSize: Theme.fontSizeSmall
+            font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
             color: Theme.secondaryColor
             truncationMode: TruncationMode.Fade
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
         }
         Label {
+            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
             anchors.horizontalCenter: parent.horizontalCenter
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             text: prayerTitle
-            color: Theme.highlightColor
-            font.pixelSize: isTomorrow ? Theme.fontSizeMedium : Theme.fontSizeLarge
+            color: prayerManager.accentColor
+            font.pixelSize: Math.round((isTomorrow ? Theme.fontSizeMedium : Theme.fontSizeLarge) * prayerManager.fontScale)
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: Theme.fontSizeSmall
             truncationMode: TruncationMode.Fade
         }
         Label {
+            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
             anchors.horizontalCenter: parent.horizontalCenter
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             text: prayerTimeStr
-            font.pixelSize: Theme.fontSizeExtraLarge
+            font.pixelSize: Math.round(Theme.fontSizeExtraLarge * prayerManager.fontScale)
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: Theme.fontSizeMedium
         }
         Label {
+            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
             anchors.horizontalCenter: parent.horizontalCenter
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             text: remainingText
-            font.pixelSize: Theme.fontSizeSmall
+            font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: Theme.fontSizeExtraSmall
             truncationMode: TruncationMode.Fade
-            color: inPreAlert ? "#f44336" : Theme.highlightColor
+            color: inPreAlert ? "#f44336" : prayerManager.accentColor
         }
     }
 }

@@ -17,7 +17,7 @@ Page {
             spacing: Theme.paddingMedium
 
             PageHeader {
-                title: qsTr("About")
+                title: isRtl ? "حول التطبيق" : qsTr("About")
             }
 
             Item {
@@ -32,22 +32,28 @@ Page {
                 height: Theme.iconSizeExtraLarge
                 fillMode: Image.PreserveAspectFit
                 smooth: true
+                mipmap: true
             }
 
             Label {
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: (prayerManager.appLanguage, qsTr("Thakir Athan"))
-                font.pixelSize: Theme.fontSizeLarge
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                horizontalAlignment: Text.AlignHCenter
+                text: isRtl ? "ذكر لأوقات الصلاة" : "Thakir Prayer times"
+                font.pixelSize: Math.round(Theme.fontSizeLarge * prayerManager.fontScale)
                 font.bold: true
-                color: Theme.highlightColor
+                color: prayerManager.accentColor
             }
 
             Label {
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: isRtl
-                      ? "مواقيت الصلاة، الأذان، والمصحف الشريف لنظام سيلفيش"
-                      : qsTr("Islamic prayer times, athan reminders and Holy Quran for Sailfish OS")
-                font.pixelSize: Theme.fontSizeSmall
+                      ? "مواقيت الصلاة، الأذان، المصحف الشريف، أذكار والأربعون النووية لنظام سيلفيش"
+                      : qsTr("Islamic prayer times, athan reminders, Holy Quran, Athkar & Forty Nawawi for Sailfish OS")
+                font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                 color: Theme.secondaryColor
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
@@ -63,21 +69,21 @@ Page {
             // APPLICATION INFORMATION
             // ============================================================
             SectionHeader {
-                text: qsTr("Application information")
+                text: isRtl ? "معلومات التطبيق" : qsTr("Application information")
             }
 
             DetailItem {
-                label: qsTr("Developer")
-                value: qsTr("Mohamed HAFIANE")
+                label: isRtl ? "المطور" : qsTr("Developer")
+                value: isRtl ? "حفيان محمد" : qsTr("Mohamed HAFIANE")
             }
 
             ValueButton {
                 width: parent.width
-                label: qsTr("E-mail for feedback")
+                label: isRtl ? "البريد الإلكتروني للملاحظات" : qsTr("E-mail for feedback")
                 value: "thakir.dz@gmail.com"
-                description: qsTr("Tap to send an email")
+                description: isRtl ? "اضغط لإرسال ملاحظاتك أو اقتراحاتك عبر البريد" : qsTr("Tap to send an email")
                 onClicked: {
-                    var subject = "Thakir Athan (" + prayerManager.appVersion + ") on Sailfish OS"
+                    var subject = "Thakir Prayer times (" + prayerManager.appVersion + ") on Sailfish OS"
                     if (prayerManager.osVersion.length > 0) {
                         subject += " " + prayerManager.osVersion
                     }
@@ -86,7 +92,7 @@ Page {
             }
 
             DetailItem {
-                label: qsTr("Version")
+                label: isRtl ? "الإصدار" : qsTr("Version")
                 value: prayerManager.formatDigits(prayerManager.appVersion)
             }
 
@@ -97,8 +103,8 @@ Page {
             }
 
             DetailItem {
-                label: qsTr("Date")
-                value: prayerManager.buildDate
+                label: isRtl ? "تاريخ البناء" : qsTr("Date")
+                value: prayerManager.formatDigits(prayerManager.buildDate)
             }
 
             // ============================================================
@@ -135,7 +141,7 @@ Page {
 
                 delegate: BackgroundItem {
                     width: parent.width
-                    height: pSourceCol.height + Theme.paddingMedium * 2
+                    height: Math.max(Theme.itemSizeSmall, pSourceCol.implicitHeight + Theme.paddingMedium * 2)
                     onClicked: Qt.openUrlExternally(modelData.url)
 
                     Row {
@@ -145,40 +151,47 @@ Page {
                         spacing: Theme.paddingMedium
 
                         Icon {
+                            id: pSourceIcon
                             source: "image://theme/icon-m-link"
                             anchors.verticalCenter: parent.verticalCenter
-                            color: Theme.highlightColor
+                            color: prayerManager.accentColor
                         }
 
                         Column {
                             id: pSourceCol
-                            width: parent.width - Theme.iconSizeMedium - Theme.paddingMedium
+                            width: Math.max(0, parent.width - pSourceIcon.width - parent.spacing)
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 2
 
                             Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                 width: parent.width
                                 text: isRtl ? modelData.title_ar : modelData.title_en
-                                font.pixelSize: Theme.fontSizeSmall
+                                font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                                 font.bold: true
                                 color: Theme.primaryColor
-                                truncationMode: TruncationMode.Fade
+                                wrapMode: Text.Wrap
+                                horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                             }
 
                             Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                 width: parent.width
                                 text: isRtl ? modelData.desc_ar : modelData.desc_en
-                                font.pixelSize: Theme.fontSizeExtraSmall
+                                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                                 color: Theme.secondaryColor
-                                truncationMode: TruncationMode.Fade
+                                wrapMode: Text.Wrap
+                                horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                             }
 
                             Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                 width: parent.width
                                 text: modelData.url
-                                font.pixelSize: Theme.fontSizeTiny
-                                color: Theme.highlightColor
-                                truncationMode: TruncationMode.Fade
+                                font.pixelSize: Math.round(Theme.fontSizeTiny * prayerManager.fontScale)
+                                color: prayerManager.accentColor
+                                wrapMode: Text.WrapAnywhere
+                                horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                             }
                         }
                     }
@@ -212,7 +225,7 @@ Page {
 
                 delegate: BackgroundItem {
                     width: parent.width
-                    height: aSourceCol.height + Theme.paddingMedium * 2
+                    height: Math.max(Theme.itemSizeSmall, aSourceCol.implicitHeight + Theme.paddingMedium * 2)
                     onClicked: Qt.openUrlExternally(modelData.url)
 
                     Row {
@@ -222,40 +235,47 @@ Page {
                         spacing: Theme.paddingMedium
 
                         Icon {
+                            id: aSourceIcon
                             source: "image://theme/icon-m-link"
                             anchors.verticalCenter: parent.verticalCenter
-                            color: Theme.highlightColor
+                            color: prayerManager.accentColor
                         }
 
                         Column {
                             id: aSourceCol
-                            width: parent.width - Theme.iconSizeMedium - Theme.paddingMedium
+                            width: Math.max(0, parent.width - aSourceIcon.width - parent.spacing)
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 2
 
                             Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                 width: parent.width
                                 text: isRtl ? modelData.title_ar : modelData.title_en
-                                font.pixelSize: Theme.fontSizeSmall
+                                font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                                 font.bold: true
                                 color: Theme.primaryColor
-                                truncationMode: TruncationMode.Fade
+                                wrapMode: Text.Wrap
+                                horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                             }
 
                             Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                 width: parent.width
                                 text: isRtl ? modelData.desc_ar : modelData.desc_en
-                                font.pixelSize: Theme.fontSizeExtraSmall
+                                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                                 color: Theme.secondaryColor
-                                truncationMode: TruncationMode.Fade
+                                wrapMode: Text.Wrap
+                                horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                             }
 
                             Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                 width: parent.width
                                 text: modelData.url
-                                font.pixelSize: Theme.fontSizeTiny
-                                color: Theme.highlightColor
-                                truncationMode: TruncationMode.Fade
+                                font.pixelSize: Math.round(Theme.fontSizeTiny * prayerManager.fontScale)
+                                color: prayerManager.accentColor
+                                wrapMode: Text.WrapAnywhere
+                                horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                             }
                         }
                     }
@@ -289,7 +309,7 @@ Page {
 
                 delegate: BackgroundItem {
                     width: parent.width
-                    height: fSourceCol.height + Theme.paddingMedium * 2
+                    height: Math.max(Theme.itemSizeSmall, fSourceCol.implicitHeight + Theme.paddingMedium * 2)
                     onClicked: Qt.openUrlExternally(modelData.url)
 
                     Row {
@@ -299,40 +319,47 @@ Page {
                         spacing: Theme.paddingMedium
 
                         Icon {
+                            id: fSourceIcon
                             source: "image://theme/icon-m-link"
                             anchors.verticalCenter: parent.verticalCenter
-                            color: Theme.highlightColor
+                            color: prayerManager.accentColor
                         }
 
                         Column {
                             id: fSourceCol
-                            width: parent.width - Theme.iconSizeMedium - Theme.paddingMedium
+                            width: Math.max(0, parent.width - fSourceIcon.width - parent.spacing)
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 2
 
                             Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                 width: parent.width
                                 text: isRtl ? modelData.title_ar : modelData.title_en
-                                font.pixelSize: Theme.fontSizeSmall
+                                font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                                 font.bold: true
                                 color: Theme.primaryColor
-                                truncationMode: TruncationMode.Fade
+                                wrapMode: Text.Wrap
+                                horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                             }
 
                             Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                 width: parent.width
                                 text: isRtl ? modelData.desc_ar : modelData.desc_en
-                                font.pixelSize: Theme.fontSizeExtraSmall
+                                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                                 color: Theme.secondaryColor
-                                truncationMode: TruncationMode.Fade
+                                wrapMode: Text.Wrap
+                                horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                             }
 
                             Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                 width: parent.width
                                 text: modelData.url
-                                font.pixelSize: Theme.fontSizeTiny
-                                color: Theme.highlightColor
-                                truncationMode: TruncationMode.Fade
+                                font.pixelSize: Math.round(Theme.fontSizeTiny * prayerManager.fontScale)
+                                color: prayerManager.accentColor
+                                wrapMode: Text.WrapAnywhere
+                                horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                             }
                         }
                     }
@@ -366,7 +393,7 @@ Page {
 
                 delegate: BackgroundItem {
                     width: parent.width
-                    height: tSourceCol.height + Theme.paddingMedium * 2
+                    height: Math.max(Theme.itemSizeSmall, tSourceCol.implicitHeight + Theme.paddingMedium * 2)
                     onClicked: Qt.openUrlExternally(modelData.url)
 
                     Row {
@@ -376,40 +403,47 @@ Page {
                         spacing: Theme.paddingMedium
 
                         Icon {
+                            id: tSourceIcon
                             source: "image://theme/icon-m-link"
                             anchors.verticalCenter: parent.verticalCenter
-                            color: Theme.highlightColor
+                            color: prayerManager.accentColor
                         }
 
                         Column {
                             id: tSourceCol
-                            width: parent.width - Theme.iconSizeMedium - Theme.paddingMedium
+                            width: Math.max(0, parent.width - tSourceIcon.width - parent.spacing)
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 2
 
                             Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                 width: parent.width
                                 text: isRtl ? modelData.title_ar : modelData.title_en
-                                font.pixelSize: Theme.fontSizeSmall
+                                font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                                 font.bold: true
                                 color: Theme.primaryColor
-                                truncationMode: TruncationMode.Fade
+                                wrapMode: Text.Wrap
+                                horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                             }
 
                             Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                 width: parent.width
                                 text: isRtl ? modelData.desc_ar : modelData.desc_en
-                                font.pixelSize: Theme.fontSizeExtraSmall
+                                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                                 color: Theme.secondaryColor
-                                truncationMode: TruncationMode.Fade
+                                wrapMode: Text.Wrap
+                                horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                             }
 
                             Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                 width: parent.width
                                 text: modelData.url
-                                font.pixelSize: Theme.fontSizeTiny
-                                color: Theme.highlightColor
-                                truncationMode: TruncationMode.Fade
+                                font.pixelSize: Math.round(Theme.fontSizeTiny * prayerManager.fontScale)
+                                color: prayerManager.accentColor
+                                wrapMode: Text.WrapAnywhere
+                                horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                             }
                         }
                     }

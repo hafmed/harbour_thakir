@@ -135,10 +135,14 @@ Page {
             MenuItem {
                 text: isRtl ? "متابعة القراءة (آخر موضع)" : qsTr("Continue Reading")
                 onClicked: {
+                    var sNum = quranManager.lastSurah > 0 ? quranManager.lastSurah : 1
+                    var aNum = quranManager.lastAyah > 0 ? quranManager.lastAyah : 1
+                    var pNum = quranManager.lastPage > 0 ? quranManager.lastPage : 1
                     pageStack.push(Qt.resolvedUrl("QuranReaderPage.qml"), {
-                        surahNumber: quranManager.lastSurah,
-                        startAyah: quranManager.lastAyah,
-                        initialPage: quranManager.lastPage,
+                        surahNumber: sNum,
+                        startAyah: aNum,
+                        initialPage: pNum,
+                        currentPage: pNum,
                         highlightTargetAyah: true
                     })
                 }
@@ -226,30 +230,36 @@ Page {
 
             PageHeader {
                 title: isRtl ? "المصحف الشريف" : qsTr("Holy Quran")
-                description: quranManager.riwayahName
+                description: isRtl
+                             ? (quranManager.riwayah === 2 ? "ورش عن نافع" : "حفص عن عاصم")
+                             : (quranManager.riwayah === 2 ? qsTr("Warsh 'an Nafi'") : qsTr("Hafs 'an 'Asim"))
             }
 
             // Quick Riwayah & Resume Card
             Item {
                 width: parent.width - 2 * Theme.horizontalPageMargin
-                height: resumeRow.height + Theme.paddingSmall
+                height: Math.max(Theme.itemSizeMedium, resumeRow.implicitHeight + Theme.paddingMedium * 1.5)
                 anchors.horizontalCenter: parent.horizontalCenter
 
                 Rectangle {
                     anchors.fill: parent
                     radius: Theme.paddingSmall
-                    color: Theme.rgba(Theme.highlightBackgroundColor, 0.12)
-                    border.color: Theme.rgba(Theme.highlightColor, 0.3)
+                    color: Theme.rgba(prayerManager.accentColor, 0.12)
+                    border.color: Theme.rgba(prayerManager.accentColor, 0.3)
                     border.width: 1
                 }
 
                 MouseArea {
                     anchors.fill: parent
                     onClicked: {
+                        var sNum = quranManager.lastSurah > 0 ? quranManager.lastSurah : 1
+                        var aNum = quranManager.lastAyah > 0 ? quranManager.lastAyah : 1
+                        var pNum = quranManager.lastPage > 0 ? quranManager.lastPage : 1
                         pageStack.push(Qt.resolvedUrl("QuranReaderPage.qml"), {
-                            surahNumber: quranManager.lastSurah,
-                            startAyah: quranManager.lastAyah,
-                            initialPage: quranManager.lastPage,
+                            surahNumber: sNum,
+                            startAyah: aNum,
+                            initialPage: pNum,
+                            currentPage: pNum,
                             highlightTargetAyah: true
                         })
                     }
@@ -263,46 +273,124 @@ Page {
                     spacing: Theme.paddingMedium
 
                     Icon {
+                        id: resumeIcon
                         source: Qt.resolvedUrl("../icons/quran.svg")
                         anchors.verticalCenter: parent.verticalCenter
-                        color: Theme.highlightColor
+                        color: prayerManager.accentColor
                     }
 
                     Column {
-                        width: parent.width - Theme.iconSizeMedium - Theme.paddingMedium - riwayahBtn.width
+                        width: Math.max(0, parent.width - resumeIcon.width - riwayahBtn.width - parent.spacing * 2)
                         anchors.verticalCenter: parent.verticalCenter
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             width: parent.width
                             text: isRtl ? "متابعة آخر قراءة" : qsTr("Resume Last Read")
-                            font.pixelSize: Theme.fontSizeSmall
-                            color: Theme.highlightColor
+                            font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                            color: prayerManager.accentColor
                             font.bold: true
-                            truncationMode: TruncationMode.Fade
+                            wrapMode: Text.Wrap
+                            horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                         }
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             width: parent.width
                             text: {
                                 var sInfo = quranManager.getSurah(quranManager.lastSurah)
                                 var sName = sInfo ? (isRtl ? ("سورة " + sInfo.name_ar) : sInfo.name_en) : ""
+                                var dispLastAyah = quranManager.getDisplayAyahNumber(quranManager.lastSurah, quranManager.lastAyah)
                                 return isRtl
-                                    ? (sName + " • آية " + prayerManager.formatDigits(quranManager.lastAyah.toString()) + " • صفحة " + prayerManager.formatDigits(quranManager.lastPage.toString()))
-                                    : (sName + " • Ayah " + quranManager.lastAyah + " • Page " + quranManager.lastPage)
+                                    ? (sName + " • آية " + prayerManager.formatDigits(dispLastAyah.toString()) + " • صفحة " + prayerManager.formatDigits(quranManager.lastPage.toString()))
+                                    : (sName + " • Ayah " + dispLastAyah + " • Page " + quranManager.lastPage)
                             }
-                            font.pixelSize: Theme.fontSizeExtraSmall
+                            font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                             color: Theme.secondaryColor
-                            truncationMode: TruncationMode.Fade
+                            wrapMode: Text.Wrap
+                            horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                         }
                     }
 
                     Button {
                         id: riwayahBtn
                         anchors.verticalCenter: parent.verticalCenter
-                        text: quranManager.riwayah === 2 ? "ورش" : "حفص"
+                        text: quranManager.riwayah === 2 ? (isRtl ? "ورش" : qsTr("Warsh")) : (isRtl ? "حفص" : qsTr("Hafs"))
                         preferredWidth: Theme.buttonWidthExtraSmall * 0.95
                         onClicked: {
                             quranManager.riwayah = (quranManager.riwayah === 1) ? 2 : 1
+                        }
+                    }
+                }
+            }
+
+            Item { width: 1; height: Theme.paddingSmall }
+
+            // Daily Wird & Khatmah Card
+            BackgroundItem {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                height: Math.max(Theme.itemSizeMedium, wirdBannerCol.implicitHeight + Theme.paddingMedium * 1.5)
+                onClicked: pageStack.push(Qt.resolvedUrl("QuranWirdPage.qml"))
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: Theme.paddingSmall
+                    color: quranManager.khatmahActive
+                           ? Theme.rgba(prayerManager.accentColor, 0.22)
+                           : Theme.rgba(Theme.primaryColor, 0.06)
+                    border.color: Theme.rgba(prayerManager.accentColor, 0.45)
+                    border.width: 1
+
+                    Row {
+                        anchors {
+                            left: parent.left
+                            right: parent.right
+                            verticalCenter: parent.verticalCenter
+                            margins: Theme.paddingMedium
+                        }
+                        spacing: Theme.paddingMedium
+                        layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
+
+                        Column {
+                            id: wirdBannerCol
+                            width: Math.max(0, parent.width - wirdArrow.width - parent.spacing)
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 2
+
+                            Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                width: parent.width
+                                text: isRtl ? "الورد اليومي وختمة القرآن" : qsTr("Daily Wird & Quran Khatmah")
+                                font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                                font.bold: true
+                                color: prayerManager.accentColor
+                                wrapMode: Text.Wrap
+                                horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
+                            }
+
+                            Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                width: parent.width
+                                text: quranManager.khatmahActive
+                                      ? (isRtl
+                                         ? ("التقدم: " + prayerManager.formatDigits(quranManager.khatmahCompletedDays.toString()) + " / " + prayerManager.formatDigits(quranManager.khatmahDurationDays.toString()) + " ورداً")
+                                         : qsTr("Progress: %1 / %2 Wirds").arg(quranManager.khatmahCompletedDays).arg(quranManager.khatmahDurationDays))
+                                      : (isRtl ? "حدد وردك اليومي (أجزاء أو أرباع) ومدة الختمة" : qsTr("Set your daily Juz' or Rub' plan & track completion"))
+                                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
+                                color: Theme.secondaryColor
+                                wrapMode: Text.Wrap
+                                horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
+                            }
+                        }
+
+                        Image {
+                            id: wirdArrow
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 20
+                            height: 20
+                            sourceSize: Qt.size(20, 20)
+                            source: (isRtl ? "image://theme/icon-m-left?" : "image://theme/icon-m-right?") + prayerManager.accentColor
                         }
                     }
                 }
@@ -314,14 +402,16 @@ Page {
             SearchField {
                 id: searchField
                 width: parent.width
+                font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                 placeholderText: {
-                    if (searchMode === 0) return isRtl ? "بحث عن الكلمة ولواحقها (مثل: رب، كتاب، الأرض)..." : qsTr("Word & affixes search (e.g. Rabb, Kitaab)...")
+                    if (searchMode === 0) return isRtl ? "بحث عن الكلمة ولواحقها (رب، كتاب)..." : qsTr("Word & affixes search (e.g. Rabb)...")
                     if (searchMode === 1) return isRtl ? "بحث حرفي مجرد تماماً..." : qsTr("Exact literal search...")
                     if (searchMode === 2) return isRtl ? "بحث بأي حرف أو جزء من كلمة..." : qsTr("Partial match / substring...")
-                    if (searchMode === 3) return isRtl ? "أدخل جذر الكلمة (مثال: كتب، رحم، علم)..." : qsTr("Enter Arabic root (e.g. كتب, رحم)...")
-                    if (searchMode === 4) return isRtl ? "بحث عن عبارة أو جملة متتالية..." : qsTr("Search phrase or multiple words...")
-                    if (searchMode === 5) return isRtl ? "بحث في الترجمة بالإنجليزية أو الفرنسية..." : qsTr("Search in translation text...")
-                    return isRtl ? "بحث في آيات وسور القرآن..." : qsTr("Search Quran verses...")
+                    if (searchMode === 3) return isRtl ? "أدخل جذر الكلمة (كتب، رحم)..." : qsTr("Enter Arabic root (e.g. كتب)...")
+                    if (searchMode === 4) return isRtl ? "بحث عن عبارة أو جملة..." : qsTr("Search phrase or words...")
+                    if (searchMode === 5) return isRtl ? "بحث في نص الترجمة..." : qsTr("Search in translation...")
+                    return isRtl ? "بحث في القرآن الكريم..." : qsTr("Search Holy Quran...")
                 }
                 text: searchQuery
                 onTextChanged: {
@@ -332,16 +422,16 @@ Page {
             // Search Options & Scope Bar
             Item {
                 width: parent.width - 2 * Theme.horizontalPageMargin
-                height: optionsBarRow.height + Theme.paddingSmall * 2
+                height: Math.max(Theme.itemSizeSmall, optionsBarRow.implicitHeight + Theme.paddingMedium * 1.5)
                 anchors.horizontalCenter: parent.horizontalCenter
 
                 Rectangle {
                     anchors.fill: parent
                     radius: Theme.paddingSmall
                     color: showSearchOptions
-                           ? Theme.rgba(Theme.highlightColor, 0.15)
+                           ? Theme.rgba(prayerManager.accentColor, 0.15)
                            : (quranManager.darkMode ? Theme.rgba("#1e2534", 0.75) : Theme.rgba(Theme.secondaryColor, 0.1))
-                    border.color: showSearchOptions ? Theme.highlightColor : Theme.rgba(Theme.secondaryColor, 0.3)
+                    border.color: showSearchOptions ? prayerManager.accentColor : Theme.rgba(Theme.secondaryColor, 0.3)
                     border.width: 1
                 }
 
@@ -358,25 +448,30 @@ Page {
                     spacing: Theme.paddingMedium
 
                     Icon {
+                        id: optionsSearchIcon
                         source: "image://theme/icon-m-search"
                         anchors.verticalCenter: parent.verticalCenter
-                        color: showSearchOptions ? Theme.highlightColor : Theme.primaryColor
+                        color: showSearchOptions ? prayerManager.accentColor : Theme.primaryColor
                     }
 
                     Column {
-                        width: parent.width - Theme.iconSizeMedium - Theme.paddingMedium * 2 - expandIcon.width
+                        width: Math.max(0, parent.width - optionsSearchIcon.width - expandIcon.width - parent.spacing * 2)
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 2
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             width: parent.width
                             text: isRtl ? "خيارات البحث ونطاق البحث" : qsTr("Search Options & Scope")
-                            font.pixelSize: Theme.fontSizeSmall
-                            color: showSearchOptions ? Theme.highlightColor : Theme.primaryColor
+                            font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                            color: showSearchOptions ? prayerManager.accentColor : Theme.primaryColor
                             font.bold: true
+                            wrapMode: Text.Wrap
+                            horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                         }
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             width: parent.width
                             text: {
                                 var modeName = ""
@@ -401,9 +496,10 @@ Page {
                                 var tashkeelTag = (respectTashkeel && searchMode !== 5) ? (isRtl ? " • تشكيل" : " • Tashkeel") : ""
                                 return modeName + tashkeelTag + " • " + scopeName
                             }
-                            font.pixelSize: Theme.fontSizeTiny
+                            font.pixelSize: Math.round(Theme.fontSizeTiny * prayerManager.fontScale)
                             color: Theme.secondaryColor
-                            truncationMode: TruncationMode.Fade
+                            wrapMode: Text.Wrap
+                            horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                         }
                     }
 
@@ -411,7 +507,7 @@ Page {
                         id: expandIcon
                         source: showSearchOptions ? "image://theme/icon-m-up" : "image://theme/icon-m-down"
                         anchors.verticalCenter: parent.verticalCenter
-                        color: showSearchOptions ? Theme.highlightColor : Theme.secondaryColor
+                        color: showSearchOptions ? prayerManager.accentColor : Theme.secondaryColor
                     }
                 }
             }
@@ -427,10 +523,11 @@ Page {
 
                 // Search Mode Selection
                 Label {
+                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                     text: isRtl ? "نوع البحث المطلوب:" : qsTr("Search Mode:")
-                    font.pixelSize: Theme.fontSizeExtraSmall
+                    font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                     font.bold: true
-                    color: Theme.highlightColor
+                    color: prayerManager.accentColor
                 }
 
                 Flow {
@@ -444,18 +541,19 @@ Page {
                         height: Theme.itemSizeExtraSmall * 0.72
                         radius: Theme.paddingSmall
                         color: searchMode === 0
-                               ? Theme.rgba(Theme.highlightColor, 0.25)
+                               ? Theme.rgba(prayerManager.accentColor, 0.25)
                                : (quranManager.darkMode ? Theme.rgba("#242c3d", 0.8) : Theme.rgba(Theme.secondaryColor, 0.12))
-                        border.color: searchMode === 0 ? Theme.highlightColor : Theme.rgba(Theme.secondaryColor, 0.3)
+                        border.color: searchMode === 0 ? prayerManager.accentColor : Theme.rgba(Theme.secondaryColor, 0.3)
                         border.width: 1
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             id: affixesLbl
                             anchors.centerIn: parent
                             text: isRtl ? "الكلمة ولواحقها" : qsTr("Word & Affixes")
-                            font.pixelSize: Theme.fontSizeExtraSmall
+                            font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                             font.bold: searchMode === 0
-                            color: searchMode === 0 ? Theme.highlightColor : Theme.primaryColor
+                            color: searchMode === 0 ? prayerManager.accentColor : Theme.primaryColor
                         }
 
                         MouseArea {
@@ -470,18 +568,19 @@ Page {
                         height: Theme.itemSizeExtraSmall * 0.72
                         radius: Theme.paddingSmall
                         color: searchMode === 1
-                               ? Theme.rgba(Theme.highlightColor, 0.25)
+                               ? Theme.rgba(prayerManager.accentColor, 0.25)
                                : (quranManager.darkMode ? Theme.rgba("#242c3d", 0.8) : Theme.rgba(Theme.secondaryColor, 0.12))
-                        border.color: searchMode === 1 ? Theme.highlightColor : Theme.rgba(Theme.secondaryColor, 0.3)
+                        border.color: searchMode === 1 ? prayerManager.accentColor : Theme.rgba(Theme.secondaryColor, 0.3)
                         border.width: 1
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             id: literalLbl
                             anchors.centerIn: parent
                             text: isRtl ? "مطابقة مجردة" : qsTr("Exact Literal")
-                            font.pixelSize: Theme.fontSizeExtraSmall
+                            font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                             font.bold: searchMode === 1
-                            color: searchMode === 1 ? Theme.highlightColor : Theme.primaryColor
+                            color: searchMode === 1 ? prayerManager.accentColor : Theme.primaryColor
                         }
 
                         MouseArea {
@@ -496,18 +595,19 @@ Page {
                         height: Theme.itemSizeExtraSmall * 0.72
                         radius: Theme.paddingSmall
                         color: searchMode === 2
-                               ? Theme.rgba(Theme.highlightColor, 0.25)
+                               ? Theme.rgba(prayerManager.accentColor, 0.25)
                                : (quranManager.darkMode ? Theme.rgba("#242c3d", 0.8) : Theme.rgba(Theme.secondaryColor, 0.12))
-                        border.color: searchMode === 2 ? Theme.highlightColor : Theme.rgba(Theme.secondaryColor, 0.3)
+                        border.color: searchMode === 2 ? prayerManager.accentColor : Theme.rgba(Theme.secondaryColor, 0.3)
                         border.width: 1
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             id: partialLbl
                             anchors.centerIn: parent
                             text: isRtl ? "مطابقة جزئية" : qsTr("Partial Match")
-                            font.pixelSize: Theme.fontSizeExtraSmall
+                            font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                             font.bold: searchMode === 2
-                            color: searchMode === 2 ? Theme.highlightColor : Theme.primaryColor
+                            color: searchMode === 2 ? prayerManager.accentColor : Theme.primaryColor
                         }
 
                         MouseArea {
@@ -522,18 +622,19 @@ Page {
                         height: Theme.itemSizeExtraSmall * 0.72
                         radius: Theme.paddingSmall
                         color: searchMode === 3
-                               ? Theme.rgba(Theme.highlightColor, 0.25)
+                               ? Theme.rgba(prayerManager.accentColor, 0.25)
                                : (quranManager.darkMode ? Theme.rgba("#242c3d", 0.8) : Theme.rgba(Theme.secondaryColor, 0.12))
-                        border.color: searchMode === 3 ? Theme.highlightColor : Theme.rgba(Theme.secondaryColor, 0.3)
+                        border.color: searchMode === 3 ? prayerManager.accentColor : Theme.rgba(Theme.secondaryColor, 0.3)
                         border.width: 1
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             id: rootLbl
                             anchors.centerIn: parent
                             text: isRtl ? "جذر الكلمة" : qsTr("Arabic Root")
-                            font.pixelSize: Theme.fontSizeExtraSmall
+                            font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                             font.bold: searchMode === 3
-                            color: searchMode === 3 ? Theme.highlightColor : Theme.primaryColor
+                            color: searchMode === 3 ? prayerManager.accentColor : Theme.primaryColor
                         }
 
                         MouseArea {
@@ -548,18 +649,19 @@ Page {
                         height: Theme.itemSizeExtraSmall * 0.72
                         radius: Theme.paddingSmall
                         color: searchMode === 4
-                               ? Theme.rgba(Theme.highlightColor, 0.25)
+                               ? Theme.rgba(prayerManager.accentColor, 0.25)
                                : (quranManager.darkMode ? Theme.rgba("#242c3d", 0.8) : Theme.rgba(Theme.secondaryColor, 0.12))
-                        border.color: searchMode === 4 ? Theme.highlightColor : Theme.rgba(Theme.secondaryColor, 0.3)
+                        border.color: searchMode === 4 ? prayerManager.accentColor : Theme.rgba(Theme.secondaryColor, 0.3)
                         border.width: 1
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             id: phraseLbl
                             anchors.centerIn: parent
                             text: isRtl ? "عبارة متتالية" : qsTr("Phrase Search")
-                            font.pixelSize: Theme.fontSizeExtraSmall
+                            font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                             font.bold: searchMode === 4
-                            color: searchMode === 4 ? Theme.highlightColor : Theme.primaryColor
+                            color: searchMode === 4 ? prayerManager.accentColor : Theme.primaryColor
                         }
 
                         MouseArea {
@@ -574,18 +676,19 @@ Page {
                         height: Theme.itemSizeExtraSmall * 0.72
                         radius: Theme.paddingSmall
                         color: searchMode === 5
-                               ? Theme.rgba(Theme.highlightColor, 0.25)
+                               ? Theme.rgba(prayerManager.accentColor, 0.25)
                                : (quranManager.darkMode ? Theme.rgba("#242c3d", 0.8) : Theme.rgba(Theme.secondaryColor, 0.12))
-                        border.color: searchMode === 5 ? Theme.highlightColor : Theme.rgba(Theme.secondaryColor, 0.3)
+                        border.color: searchMode === 5 ? prayerManager.accentColor : Theme.rgba(Theme.secondaryColor, 0.3)
                         border.width: 1
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             id: transLbl
                             anchors.centerIn: parent
                             text: isRtl ? "بحث في الترجمة" : qsTr("Translation")
-                            font.pixelSize: Theme.fontSizeExtraSmall
+                            font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                             font.bold: searchMode === 5
-                            color: searchMode === 5 ? Theme.highlightColor : Theme.primaryColor
+                            color: searchMode === 5 ? prayerManager.accentColor : Theme.primaryColor
                         }
 
                         MouseArea {
@@ -597,6 +700,7 @@ Page {
 
                 // Description of active search mode
                 Label {
+                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                     width: parent.width
                     text: {
                         if (searchMode === 0) return isRtl ? "• البحث عن الكلمة بجميع لواحقها وتصريفاتها القرآنية (كـ: رَبّ، رَبَّنَا، وَرَبُّكَ، بِالْكِتَاب) كما في معجم كلمات القرآن (QuranProgress)." : qsTr("• Find word with its Qur'anic affixes (al-, wa-, bi-, pronouns like Rabb, Rabbana, wa-Rabbuka) matching frequency statistics.")
@@ -607,7 +711,7 @@ Page {
                         if (searchMode === 5) return isRtl ? "• البحث بالإنجليزية، الفرنسية، التركية، أو العربية في معاني الآيات وترجماتها." : qsTr("• Type words in English, French, or other languages to search within translated text.")
                         return ""
                     }
-                    font.pixelSize: Theme.fontSizeTiny
+                    font.pixelSize: Math.round(Theme.fontSizeTiny * prayerManager.fontScale)
                     color: Theme.secondaryColor
                     wrapMode: Text.Wrap
                 }
@@ -655,12 +759,12 @@ Page {
 
                     Rectangle {
                         width: parent.width
-                        height: tashkeelCol.height + Theme.paddingSmall * 2
+                        height: tashkeelCol.implicitHeight + Theme.paddingMedium * 1.5
                         radius: Theme.paddingSmall
                         color: respectTashkeel
-                               ? Theme.rgba(Theme.highlightColor, 0.18)
+                               ? Theme.rgba(prayerManager.accentColor, 0.18)
                                : (quranManager.darkMode ? Theme.rgba("#242c3d", 0.6) : Theme.rgba(Theme.secondaryColor, 0.08))
-                        border.color: respectTashkeel ? Theme.highlightColor : Theme.rgba(Theme.secondaryColor, 0.25)
+                        border.color: respectTashkeel ? prayerManager.accentColor : Theme.rgba(Theme.secondaryColor, 0.25)
                         border.width: 1
 
                         Column {
@@ -677,11 +781,12 @@ Page {
                                 layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
 
                                 Rectangle {
+                                    id: tashkeelDot
                                     width: Theme.paddingMedium * 1.4
                                     height: width
                                     radius: width / 2
-                                    color: respectTashkeel ? Theme.highlightColor : "transparent"
-                                    border.color: respectTashkeel ? Theme.highlightColor : Theme.secondaryColor
+                                    color: respectTashkeel ? prayerManager.accentColor : "transparent"
+                                    border.color: respectTashkeel ? prayerManager.accentColor : Theme.secondaryColor
                                     border.width: 1.5
                                     anchors.verticalCenter: parent.verticalCenter
 
@@ -696,21 +801,26 @@ Page {
                                 }
 
                                 Label {
+                                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                    width: Math.max(0, parent.width - tashkeelDot.width - parent.spacing)
+                                    wrapMode: Text.Wrap
+                                    horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                                     text: isRtl ? "مراعاة التشكيل والحركات (فَتْحَة، ضَمَّة، كَسْرَة، شَدَّة)" : qsTr("Respect Tashkeel / Diacritics (Exact Vowels)")
-                                    font.pixelSize: Theme.fontSizeSmall
+                                    font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                                     font.bold: respectTashkeel
-                                    color: respectTashkeel ? Theme.highlightColor : Theme.primaryColor
+                                    color: respectTashkeel ? prayerManager.accentColor : Theme.primaryColor
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                             }
 
                             Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                 width: parent.width
                                 text: respectTashkeel
                                       ? (isRtl ? "• مُفَعَّل: سيتم حصر النتائج في الكلمات التي تُطابق نفس الحركات والتشكيل المدخل تماماً." : qsTr("• Active: Only verses matching exact vowels, sukoon, shaddah, and tanween will match."))
                                       : (isRtl ? "• غير مفعل: يتم تجاهل الحركات ومطابقة الأحرف المجردة." : qsTr("• Off: Diacritics are ignored during search."))
-                                font.pixelSize: Theme.fontSizeTiny
-                                color: respectTashkeel ? Theme.highlightColor : Theme.secondaryColor
+                                font.pixelSize: Math.round(Theme.fontSizeTiny * prayerManager.fontScale)
+                                color: respectTashkeel ? prayerManager.accentColor : Theme.secondaryColor
                                 wrapMode: Text.Wrap
                             }
                         }
@@ -724,10 +834,11 @@ Page {
 
                 // Scoped Search Selection
                 Label {
+                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                     text: isRtl ? "نطاق البحث المحدد:" : qsTr("Search Scope:")
-                    font.pixelSize: Theme.fontSizeExtraSmall
+                    font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                     font.bold: true
-                    color: Theme.highlightColor
+                    color: prayerManager.accentColor
                 }
 
                 Row {
@@ -741,17 +852,18 @@ Page {
                         height: Theme.itemSizeExtraSmall * 0.72
                         radius: Theme.paddingSmall
                         color: scopeType === 0
-                               ? Theme.rgba(Theme.highlightColor, 0.25)
+                               ? Theme.rgba(prayerManager.accentColor, 0.25)
                                : (quranManager.darkMode ? Theme.rgba("#242c3d", 0.8) : Theme.rgba(Theme.secondaryColor, 0.12))
-                        border.color: scopeType === 0 ? Theme.highlightColor : Theme.rgba(Theme.secondaryColor, 0.3)
+                        border.color: scopeType === 0 ? prayerManager.accentColor : Theme.rgba(Theme.secondaryColor, 0.3)
                         border.width: 1
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             anchors.centerIn: parent
                             text: isRtl ? "المصحف" : qsTr("All")
-                            font.pixelSize: Theme.fontSizeExtraSmall
+                            font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                             font.bold: scopeType === 0
-                            color: scopeType === 0 ? Theme.highlightColor : Theme.primaryColor
+                            color: scopeType === 0 ? prayerManager.accentColor : Theme.primaryColor
                         }
 
                         MouseArea {
@@ -766,17 +878,18 @@ Page {
                         height: Theme.itemSizeExtraSmall * 0.72
                         radius: Theme.paddingSmall
                         color: scopeType === 1
-                               ? Theme.rgba(Theme.highlightColor, 0.25)
+                               ? Theme.rgba(prayerManager.accentColor, 0.25)
                                : (quranManager.darkMode ? Theme.rgba("#242c3d", 0.8) : Theme.rgba(Theme.secondaryColor, 0.12))
-                        border.color: scopeType === 1 ? Theme.highlightColor : Theme.rgba(Theme.secondaryColor, 0.3)
+                        border.color: scopeType === 1 ? prayerManager.accentColor : Theme.rgba(Theme.secondaryColor, 0.3)
                         border.width: 1
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             anchors.centerIn: parent
                             text: isRtl ? "سورة" : qsTr("Surah")
-                            font.pixelSize: Theme.fontSizeExtraSmall
+                            font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                             font.bold: scopeType === 1
-                            color: scopeType === 1 ? Theme.highlightColor : Theme.primaryColor
+                            color: scopeType === 1 ? prayerManager.accentColor : Theme.primaryColor
                         }
 
                         MouseArea {
@@ -791,17 +904,18 @@ Page {
                         height: Theme.itemSizeExtraSmall * 0.72
                         radius: Theme.paddingSmall
                         color: scopeType === 2
-                               ? Theme.rgba(Theme.highlightColor, 0.25)
+                               ? Theme.rgba(prayerManager.accentColor, 0.25)
                                : (quranManager.darkMode ? Theme.rgba("#242c3d", 0.8) : Theme.rgba(Theme.secondaryColor, 0.12))
-                        border.color: scopeType === 2 ? Theme.highlightColor : Theme.rgba(Theme.secondaryColor, 0.3)
+                        border.color: scopeType === 2 ? prayerManager.accentColor : Theme.rgba(Theme.secondaryColor, 0.3)
                         border.width: 1
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             anchors.centerIn: parent
                             text: isRtl ? "جزء" : qsTr("Juz")
-                            font.pixelSize: Theme.fontSizeExtraSmall
+                            font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                             font.bold: scopeType === 2
-                            color: scopeType === 2 ? Theme.highlightColor : Theme.primaryColor
+                            color: scopeType === 2 ? prayerManager.accentColor : Theme.primaryColor
                         }
 
                         MouseArea {
@@ -816,17 +930,18 @@ Page {
                         height: Theme.itemSizeExtraSmall * 0.72
                         radius: Theme.paddingSmall
                         color: scopeType === 3
-                               ? Theme.rgba(Theme.highlightColor, 0.25)
+                               ? Theme.rgba(prayerManager.accentColor, 0.25)
                                : (quranManager.darkMode ? Theme.rgba("#242c3d", 0.8) : Theme.rgba(Theme.secondaryColor, 0.12))
-                        border.color: scopeType === 3 ? Theme.highlightColor : Theme.rgba(Theme.secondaryColor, 0.3)
+                        border.color: scopeType === 3 ? prayerManager.accentColor : Theme.rgba(Theme.secondaryColor, 0.3)
                         border.width: 1
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             anchors.centerIn: parent
                             text: isRtl ? "صفحة" : qsTr("Page")
-                            font.pixelSize: Theme.fontSizeExtraSmall
+                            font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                             font.bold: scopeType === 3
-                            color: scopeType === 3 ? Theme.highlightColor : Theme.primaryColor
+                            color: scopeType === 3 ? prayerManager.accentColor : Theme.primaryColor
                         }
 
                         MouseArea {
@@ -935,7 +1050,7 @@ Page {
                     id: statsLauncherItem
                     width: parent.width - 2 * Theme.horizontalPageMargin
                     anchors.horizontalCenter: parent.horizontalCenter
-                    height: statsBoxCol.height + Theme.paddingMedium * 2
+                    height: Math.max(Theme.itemSizeSmall, statsBoxCol.implicitHeight + Theme.paddingMedium * 2)
                     visible: isSearching && searchResults.length > 0
                     onClicked: {
                         pageStack.push(Qt.resolvedUrl("QuranSearchStatsPage.qml"), {
@@ -949,8 +1064,8 @@ Page {
                     Rectangle {
                         anchors.fill: parent
                         radius: Theme.paddingSmall
-                        color: quranManager.darkMode ? Theme.rgba("#1a2232", 0.9) : Theme.rgba(Theme.highlightColor, 0.08)
-                        border.color: Theme.rgba(Theme.highlightColor, 0.45)
+                        color: quranManager.darkMode ? Theme.rgba("#1a2232", 0.9) : Theme.rgba(prayerManager.accentColor, 0.08)
+                        border.color: Theme.rgba(prayerManager.accentColor, 0.45)
                         border.width: 1
                     }
 
@@ -962,32 +1077,38 @@ Page {
                         spacing: Theme.paddingMedium
 
                         Icon {
+                            id: statsLeftIcon
                             source: "image://theme/icon-m-levels"
                             anchors.verticalCenter: parent.verticalCenter
-                            color: Theme.highlightColor
+                            color: prayerManager.accentColor
                         }
 
                         Column {
-                            width: parent.width - Theme.iconSizeMedium - Theme.paddingMedium * 2 - statsArrowIcon.width
+                            width: Math.max(0, parent.width - statsLeftIcon.width - statsArrowIcon.width - parent.spacing * 2)
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 2
 
                             Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                 width: parent.width
                                 text: isRtl ? "إحصائيات البحث والرسم البياني" : qsTr("Search Statistics & Chart")
-                                font.pixelSize: Theme.fontSizeSmall
+                                font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                                 font.bold: true
-                                color: Theme.highlightColor
+                                color: prayerManager.accentColor
+                                wrapMode: Text.Wrap
+                                horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                             }
 
                             Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                 width: parent.width
                                 text: isRtl
                                       ? ("عرض تكرار كلمة «" + debouncedQuery + "» وجداول ورسوم بيانية بالنسب")
                                       : qsTr("View occurrences, tables and percentage charts")
-                                font.pixelSize: Theme.fontSizeTiny
+                                font.pixelSize: Math.round(Theme.fontSizeTiny * prayerManager.fontScale)
                                 color: Theme.secondaryColor
-                                truncationMode: TruncationMode.Fade
+                                wrapMode: Text.Wrap
+                                horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                             }
                         }
 
@@ -995,7 +1116,7 @@ Page {
                             id: statsArrowIcon
                             source: isRtl ? "image://theme/icon-m-left" : "image://theme/icon-m-right"
                             anchors.verticalCenter: parent.verticalCenter
-                            color: Theme.highlightColor
+                            color: prayerManager.accentColor
                         }
                     }
                 }
@@ -1019,14 +1140,16 @@ Page {
                         spacing: Theme.paddingSmall
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter
                             text: isRtl ? "لم يتم العثور على نتائج مطابقة" : qsTr("No matching verses found")
-                            font.pixelSize: Theme.fontSizeMedium
+                            font.pixelSize: Math.round(Theme.fontSizeMedium * prayerManager.fontScale)
                             color: Theme.secondaryColor
                         }
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter
                             text: {
@@ -1034,7 +1157,7 @@ Page {
                                 if (searchMode === 3) return isRtl ? "تأكد من إدخال 3 أو 4 أحرف أصلية للجذر (مثل: كتب، رحم، علم، زلزل)" : qsTr("Ensure entering 3 or 4 root letters (e.g. كتب, رحم)")
                                 return isRtl ? "تأكد من صحة الكلمات أو جرب تغيير نطاق البحث إلى كامل المصحف" : qsTr("Check spelling or change search scope to All Quran")
                             }
-                            font.pixelSize: Theme.fontSizeExtraSmall
+                            font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                             color: Theme.secondaryColor
                             wrapMode: Text.Wrap
                         }
@@ -1060,26 +1183,31 @@ Page {
                                 height: searchSurahLbl.height
 
                                 Label {
+                                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                     id: searchSurahLbl
                                     anchors {
                                         left: isRtl ? undefined : parent.left
                                         right: isRtl ? parent.right : undefined
                                     }
-                                    text: isRtl
-                                          ? ("سورة " + modelData.surah_name_ar + " • آية " + prayerManager.formatDigits(modelData.ayah_number.toString()))
-                                          : ((modelData.surah_name_en ? modelData.surah_name_en : modelData.surah_name_ar) + " • Ayah " + modelData.ayah_number)
-                                    font.pixelSize: Theme.fontSizeSmall
-                                    color: Theme.highlightColor
+                                    text: {
+                                        var dispA = modelData.display_ayah_number ? modelData.display_ayah_number : quranManager.getDisplayAyahNumber(modelData.surah_number, modelData.ayah_number)
+                                        return isRtl
+                                              ? ("سورة " + modelData.surah_name_ar + " • آية " + prayerManager.formatDigits(dispA.toString()))
+                                              : ((modelData.surah_name_en ? modelData.surah_name_en : modelData.surah_name_ar) + " • Ayah " + dispA)
+                                    }
+                                    font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                                    color: prayerManager.accentColor
                                     font.bold: true
                                 }
                                 Label {
+                                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                     anchors {
                                         left: isRtl ? parent.left : undefined
                                         right: isRtl ? undefined : parent.right
                                         baseline: searchSurahLbl.baseline
                                     }
                                     text: "ص " + prayerManager.formatDigits(modelData.page_number.toString())
-                                    font.pixelSize: Theme.fontSizeExtraSmall
+                                    font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                                     color: Theme.secondaryColor
                                 }
                             }
@@ -1095,16 +1223,17 @@ Page {
                                     radius: 4
                                     height: matchedWordLbl.implicitHeight + 4
                                     width: matchedWordLbl.implicitWidth + Theme.paddingSmall * 2
-                                    color: Theme.rgba(Theme.highlightColor, 0.2)
-                                    border.color: Theme.rgba(Theme.highlightColor, 0.5)
+                                    color: Theme.rgba(prayerManager.accentColor, 0.2)
+                                    border.color: Theme.rgba(prayerManager.accentColor, 0.5)
                                     border.width: 1
 
                                     Label {
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                         id: matchedWordLbl
                                         anchors.centerIn: parent
                                         text: isRtl ? ("اللفظ المشتق: " + (modelData.matched_word ? modelData.matched_word : "")) : ("Matched Form: " + (modelData.matched_word ? modelData.matched_word : ""))
-                                        font.pixelSize: Theme.fontSizeTiny
-                                        color: Theme.highlightColor
+                                        font.pixelSize: Math.round(Theme.fontSizeTiny * prayerManager.fontScale)
+                                        color: prayerManager.accentColor
                                         font.bold: true
                                     }
                                 }
@@ -1116,7 +1245,7 @@ Page {
                                 width: parent.width
                                 text: {
                                     if (modelData.highlighted_text) {
-                                        return modelData.highlighted_text.replace(/%1/g, Theme.highlightColor)
+                                        return modelData.highlighted_text.replace(/%1/g, prayerManager.accentColor)
                                     }
                                     if (modelData.text_uthmani) {
                                         return quranManager.highlightSearchAyah(
@@ -1124,14 +1253,14 @@ Page {
                                             debouncedQuery,
                                             searchMode,
                                             respectTashkeel,
-                                            Theme.highlightColor,
+                                            prayerManager.accentColor,
                                             modelData.matched_word ? modelData.matched_word : ""
                                         )
                                     }
                                     return ""
                                 }
                                 font.family: (quranManager.riwayah === 2 ? "KFGQPC Warsh Uthmanic Script" : "KFGQPC Uthmanic Script HAFS") + ", Naskh, UthmanTN, Amiri Quran, serif"
-                                font.pixelSize: Theme.fontSizeMedium
+                                font.pixelSize: Math.round(Theme.fontSizeMedium * prayerManager.fontScale)
                                 color: Theme.primaryColor
                                 wrapMode: Text.Wrap
                                 horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
@@ -1142,12 +1271,13 @@ Page {
 
                             // If the text in aya is not completed, put "..." in the end
                             Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                 id: ayahEllipsisLbl
                                 visible: ayahTextLbl.truncated && !ayahTextLbl.text.endsWith("...") && !ayahTextLbl.text.endsWith("…")
                                 text: "..."
-                                font.pixelSize: Theme.fontSizeMedium
+                                font.pixelSize: Math.round(Theme.fontSizeMedium * prayerManager.fontScale)
                                 font.bold: true
-                                color: Theme.highlightColor
+                                color: prayerManager.accentColor
                                 horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                                 width: parent.width
                             }
@@ -1170,18 +1300,20 @@ Page {
                                     layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
 
                                     Label {
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                         text: {
                                             var ed = isRtl ? (modelData.edition_name_ar ? modelData.edition_name_ar : modelData.edition_name)
                                                            : (modelData.edition_name_en ? modelData.edition_name_en : modelData.edition_name)
                                             return ed ? ("[" + ed + "]") : ""
                                         }
-                                        font.pixelSize: Theme.fontSizeTiny
-                                        color: Theme.highlightColor
+                                        font.pixelSize: Math.round(Theme.fontSizeTiny * prayerManager.fontScale)
+                                        color: prayerManager.accentColor
                                         font.bold: true
                                     }
                                 }
 
                                 Label {
+                                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                     id: translationTextLbl
                                     width: parent.width
                                     text: {
@@ -1189,11 +1321,11 @@ Page {
                                         if (searchMode === 5 && debouncedQuery.trim().length > 0) {
                                             var qEsc = debouncedQuery.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
                                             var rx = new RegExp("(" + qEsc + ")", "gi")
-                                            return modelData.translation_text.replace(rx, "<font color='" + Theme.highlightColor + "'><b>$1</b></font>")
+                                            return modelData.translation_text.replace(rx, "<font color='" + prayerManager.accentColor + "'><b>$1</b></font>")
                                         }
                                         return modelData.translation_text
                                     }
-                                    font.pixelSize: Theme.fontSizeSmall
+                                    font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                                     color: Theme.secondaryColor
                                     wrapMode: Text.Wrap
                                     textFormat: Text.StyledText
@@ -1203,11 +1335,12 @@ Page {
                                 }
 
                                 Label {
+                                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                     visible: translationTextLbl.truncated && !translationTextLbl.text.endsWith("...") && !translationTextLbl.text.endsWith("…")
                                     text: "..."
-                                    font.pixelSize: Theme.fontSizeSmall
+                                    font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                                     font.bold: true
-                                    color: Theme.highlightColor
+                                    color: prayerManager.accentColor
                                     horizontalAlignment: (modelData.language === "ar") ? (isRtl ? Text.AlignRight : Text.AlignLeft) : Text.AlignLeft
                                     width: parent.width
                                 }
@@ -1246,17 +1379,18 @@ Page {
                         Icon {
                             source: "image://theme/icon-m-down"
                             anchors.verticalCenter: parent.verticalCenter
-                            color: Theme.highlightColor
+                            color: prayerManager.accentColor
                         }
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             anchors.verticalCenter: parent.verticalCenter
                             text: isRtl
                                   ? ("عرض المزيد من النتائج (" + prayerManager.formatDigits((searchResults.length - displayLimit).toString()) + " متبقية)...")
                                   : qsTr("Show more results (%1 remaining)...").arg(prayerManager.formatDigits((searchResults.length - displayLimit).toString()))
-                            font.pixelSize: Theme.fontSizeSmall
+                            font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                             font.bold: true
-                            color: Theme.highlightColor
+                            color: prayerManager.accentColor
                         }
                     }
                 }
@@ -1273,69 +1407,83 @@ Page {
                     delegate: BackgroundItem {
                         id: surahItem
                         width: parent.width
-                        height: Theme.itemSizeMedium
+                        height: Math.max(Theme.itemSizeMedium, surahDetailsCol.implicitHeight + Theme.paddingMedium * 1.5)
 
                         Row {
-                            anchors.fill: parent
-                            anchors.margins: Theme.horizontalPageMargin
+                            anchors {
+                                left: parent.left
+                                right: parent.right
+                                leftMargin: Theme.horizontalPageMargin
+                                rightMargin: Theme.horizontalPageMargin
+                                verticalCenter: parent.verticalCenter
+                            }
                             layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
                             spacing: Theme.paddingMedium
 
                             // Number Badge
                             Rectangle {
+                                id: surahNumBadge
                                 width: Theme.iconSizeMedium
                                 height: Theme.iconSizeMedium
                                 radius: width / 2
                                 anchors.verticalCenter: parent.verticalCenter
-                                color: Theme.rgba(Theme.highlightBackgroundColor, 0.20)
-                                border.color: Theme.rgba(Theme.highlightColor, 0.4)
+                                color: Theme.rgba(prayerManager.accentColor, 0.20)
+                                border.color: Theme.rgba(prayerManager.accentColor, 0.4)
                                 border.width: 1
 
                                 Label {
+                                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                     anchors.centerIn: parent
                                     text: prayerManager.formatDigits(modelData.number.toString())
-                                    font.pixelSize: Theme.fontSizeExtraSmall
+                                    font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                                     font.bold: true
-                                    color: Theme.highlightColor
+                                    color: prayerManager.accentColor
                                 }
                             }
 
                             // Surah Details
                             Column {
+                                id: surahDetailsCol
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - Theme.iconSizeMedium - Theme.paddingMedium - pageBadge.width - Theme.paddingMedium
+                                width: Math.max(0, parent.width - surahNumBadge.width - pageBadge.width - parent.spacing * 2)
+                                spacing: 2
 
                                 Label {
+                                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                     width: parent.width
                                     text: isRtl ? ("سورة " + modelData.name_ar) : modelData.name_en
-                                    font.pixelSize: Theme.fontSizeMedium
+                                    font.pixelSize: Math.round(Theme.fontSizeMedium * prayerManager.fontScale)
                                     font.bold: true
                                     color: Theme.primaryColor
+                                    wrapMode: Text.Wrap
                                     horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
-                                    truncationMode: TruncationMode.Fade
                                 }
 
-                                Row {
+                                Flow {
+                                    width: parent.width
                                     spacing: Theme.paddingSmall
                                     layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
 
                                     Label {
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                         text: (modelData.revelation_type === "Meccan" ? (isRtl ? "مكية" : qsTr("Meccan")) : (isRtl ? "مدنية" : qsTr("Medinan")))
-                                        font.pixelSize: Theme.fontSizeExtraSmall
-                                        color: modelData.revelation_type === "Meccan" ? Theme.highlightColor : Theme.secondaryHighlightColor
+                                        font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
+                                        color: modelData.revelation_type === "Meccan" ? prayerManager.accentColor : Theme.secondaryHighlightColor
                                     }
 
                                     Label {
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                         text: "•"
-                                        font.pixelSize: Theme.fontSizeExtraSmall
+                                        font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                                         color: Theme.secondaryColor
                                     }
 
                                     Label {
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                         text: isRtl
                                               ? (prayerManager.formatDigits(modelData.total_verses.toString()) + " آيات")
                                               : qsTr("%1 verses").arg(prayerManager.formatDigits(modelData.total_verses.toString()))
-                                        font.pixelSize: Theme.fontSizeExtraSmall
+                                        font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                                         color: Theme.secondaryColor
                                     }
                                 }
@@ -1343,12 +1491,13 @@ Page {
 
                             // Start Page Indicator
                             Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                 id: pageBadge
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: isRtl
                                       ? ("ص " + prayerManager.formatDigits(modelData.start_page.toString()))
                                       : ("p. " + modelData.start_page)
-                                font.pixelSize: Theme.fontSizeExtraSmall
+                                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                                 color: Theme.secondaryColor
                             }
                         }
@@ -1381,7 +1530,7 @@ Page {
 
                     delegate: BackgroundItem {
                         width: parent.width
-                        height: Theme.itemSizeSmall
+                        height: Theme.itemSizeLarge
 
                         Row {
                             anchors.fill: parent
@@ -1390,51 +1539,66 @@ Page {
                             spacing: Theme.paddingMedium
 
                             Rectangle {
-                                width: Theme.iconSizeSmall
-                                height: Theme.iconSizeSmall
+                                id: juzNumberBadge
+                                width: Theme.iconSizeMedium * 0.85
+                                height: Theme.iconSizeMedium * 0.85
                                 radius: width / 2
                                 anchors.verticalCenter: parent.verticalCenter
-                                color: Theme.rgba(Theme.highlightBackgroundColor, 0.20)
-                                border.color: Theme.rgba(Theme.highlightColor, 0.4)
+                                color: Theme.rgba(prayerManager.accentColor, 0.20)
+                                border.color: Theme.rgba(prayerManager.accentColor, 0.4)
                                 border.width: 1
 
                                 Label {
+                                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                     anchors.centerIn: parent
                                     text: prayerManager.formatDigits(modelData.number.toString())
-                                    font.pixelSize: Theme.fontSizeExtraSmall
-                                    color: Theme.highlightColor
+                                    font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
+                                    color: prayerManager.accentColor
                                     font.bold: true
                                 }
                             }
 
                             Column {
+                                id: juzCol
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - Theme.iconSizeSmall - Theme.paddingMedium - 80
+                                width: parent.width - juzNumberBadge.width - Theme.paddingMedium - juzPageBadge.width - Theme.paddingMedium
+                                spacing: 4
 
                                 Label {
+                                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                    width: parent.width
                                     text: isRtl ? ("الجزء " + prayerManager.formatDigits(modelData.number.toString())) : ("Juz' " + modelData.number)
-                                    font.pixelSize: Theme.fontSizeSmall
+                                    font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                                     font.bold: true
                                     color: Theme.primaryColor
                                     horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
+                                    truncationMode: TruncationMode.Fade
                                 }
 
                                 Label {
-                                    text: isRtl
-                                      ? ("سورة " + modelData.surah_name_ar + " • آية " + prayerManager.formatDigits(modelData.ayah_number.toString()))
-                                      : ((modelData.surah_name_en ? modelData.surah_name_en : modelData.surah_name_ar) + " • Ayah " + modelData.ayah_number)
-                                    font.pixelSize: Theme.fontSizeExtraSmall
+                                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                    width: parent.width
+                                    text: {
+                                        var dispA = modelData.display_ayah_number ? modelData.display_ayah_number : quranManager.getDisplayAyahNumber(modelData.surah_number, modelData.ayah_number)
+                                        return isRtl
+                                          ? ("سورة " + modelData.surah_name_ar + " • آية " + prayerManager.formatDigits(dispA.toString()))
+                                          : ((modelData.surah_name_en ? modelData.surah_name_en : modelData.surah_name_ar) + " • Ayah " + dispA)
+                                    }
+                                    font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                                     color: Theme.secondaryColor
                                     horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
+                                    truncationMode: TruncationMode.Fade
                                 }
                             }
 
                             Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                id: juzPageBadge
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: isRtl
                                       ? ("ص " + prayerManager.formatDigits(modelData.start_page.toString()))
                                       : ("p. " + modelData.start_page)
-                                font.pixelSize: Theme.fontSizeExtraSmall
+                                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                                 color: Theme.secondaryColor
                             }
                         }
@@ -1498,13 +1662,14 @@ Page {
                 }
 
                 Label {
+                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                     visible: bookmarksList.length === 0
                     width: parent.width - 2 * Theme.horizontalPageMargin
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: isRtl
                           ? "لا توجد علامات مرجعية محفوظة بعد.\nاضغط مطولاً على أي آية في شاشة القراءة لإضافتها إلى الإشارات المرجعية."
                           : qsTr("No bookmarks saved yet.\nLong press any ayah in the reader to bookmark it.")
-                    font.pixelSize: Theme.fontSizeSmall
+                    font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                     color: Theme.secondaryColor
                     wrapMode: Text.Wrap
                     horizontalAlignment: Text.AlignHCenter
@@ -1550,8 +1715,9 @@ Page {
                                     layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
 
                                     Label {
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                         text: "ص " + prayerManager.formatDigits(modelData.page_number.toString())
-                                        font.pixelSize: Theme.fontSizeExtraSmall
+                                        font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                                         color: Theme.secondaryColor
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
@@ -1585,17 +1751,21 @@ Page {
 
                                     Icon {
                                         source: "image://theme/icon-m-favorite-selected"
-                                        color: Theme.highlightColor
+                                        color: prayerManager.accentColor
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
 
                                     Label {
-                                        text: isRtl
-                                              ? ("سورة " + modelData.surah_name_ar + " • آية " + prayerManager.formatDigits(modelData.ayah_number.toString()))
-                                              : ((modelData.surah_name_en ? modelData.surah_name_en : modelData.surah_name_ar) + " • Ayah " + modelData.ayah_number)
-                                        font.pixelSize: Theme.fontSizeSmall
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                        text: {
+                                            var dispA = modelData.display_ayah_number ? modelData.display_ayah_number : quranManager.getDisplayAyahNumber(modelData.surah_number, modelData.ayah_number)
+                                            return isRtl
+                                                  ? ("سورة " + modelData.surah_name_ar + " • آية " + prayerManager.formatDigits(dispA.toString()))
+                                                  : ((modelData.surah_name_en ? modelData.surah_name_en : modelData.surah_name_ar) + " • Ayah " + dispA)
+                                        }
+                                        font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                                         font.bold: true
-                                        color: Theme.highlightColor
+                                        color: prayerManager.accentColor
                                         anchors.verticalCenter: parent.verticalCenter
                                         truncationMode: TruncationMode.Fade
                                         width: Math.max(0, parent.width - Theme.iconSizeSmall - Theme.paddingSmall)
@@ -1607,7 +1777,7 @@ Page {
                                 width: parent.width
                                 text: modelData.text_uthmani
                                 font.family: (quranManager.riwayah === 2 ? "KFGQPC Warsh Uthmanic Script" : "KFGQPC Uthmanic Script HAFS") + ", Naskh, UthmanTN, Amiri Quran, serif"
-                                font.pixelSize: Theme.fontSizeMedium
+                                font.pixelSize: Math.round(Theme.fontSizeMedium * prayerManager.fontScale)
                                 color: Theme.primaryColor
                                 wrapMode: Text.Wrap
                                 horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft

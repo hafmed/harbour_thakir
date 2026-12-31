@@ -79,6 +79,18 @@ class QuranManager : public QObject
     Q_PROPERTY(double audioDownloadProgress READ audioDownloadProgress NOTIFY audioDownloadProgressChanged)
     Q_PROPERTY(QString audioDownloadStatus READ audioDownloadStatus NOTIFY audioDownloadProgressChanged)
 
+    // Daily Wird & Khatmah Tracker
+    Q_PROPERTY(bool khatmahActive READ khatmahActive NOTIFY khatmahChanged)
+    Q_PROPERTY(int khatmahUnit READ khatmahUnit NOTIFY khatmahChanged) // 0 = Juz (30), 1 = Rub (240)
+    Q_PROPERTY(int khatmahDurationDays READ khatmahDurationDays NOTIFY khatmahChanged)
+    Q_PROPERTY(QString khatmahStartDate READ khatmahStartDate NOTIFY khatmahChanged)
+    Q_PROPERTY(int khatmahCompletedDays READ khatmahCompletedDays NOTIFY khatmahChanged)
+    Q_PROPERTY(int khatmahFinishedCount READ khatmahFinishedCount NOTIFY khatmahChanged)
+    Q_PROPERTY(double khatmahCurrentWirdProgress READ khatmahCurrentWirdProgress NOTIFY khatmahChanged)
+    Q_PROPERTY(double khatmahOverallProgress READ khatmahOverallProgress NOTIFY khatmahChanged)
+    Q_PROPERTY(int khatmahCurrentWirdMaxPage READ khatmahCurrentWirdMaxPage NOTIFY khatmahChanged)
+    Q_PROPERTY(int khatmahCurrentWirdLastPage READ khatmahCurrentWirdLastPage NOTIFY khatmahChanged)
+
 public:
     enum SearchMode {
         WordWithAffixes = 0,
@@ -109,6 +121,8 @@ public:
     QString riwayahDescription() const;
     QString mushafName() const;
     QString mushafDisplayName() const;
+    Q_INVOKABLE void autoDetectRiwayahFromCity(const QString &country = QString(), const QString &countryCode = QString(), const QString &timezoneId = QString(), bool force = false);
+    static bool isWarshCountry(const QString &countryName, const QString &countryCode = QString(), const QString &timezoneId = QString());
 
     // View Preferences
     int fontSize() const;
@@ -181,6 +195,8 @@ public:
     Q_INVOKABLE QString highlightSearchAyah(const QString &textUthmani, const QString &query, int searchMode = 0, bool respectTashkeel = false, const QString &highlightColor = QString(), const QString &matchedWord = QString()) const;
     Q_INVOKABLE bool isAyahSearchTruncated(const QString &textUthmani, int maxWords = 30) const;
     int mapHafsToWarsh(int surah, int hafsAyah) const;
+    Q_INVOKABLE int mapWarshToHafs(int surah, int warshAyah) const;
+    Q_INVOKABLE int getDisplayAyahNumber(int surah, int ayah, int riwayahId = 0) const;
 
     // Hybrid Page View & Caching
     Q_INVOKABLE QString getPageImageUrl(int pageNumber);
@@ -193,6 +209,7 @@ public:
     Q_INVOKABLE bool isTajweedMushafAvailable(int riwayahId = 0) const;
     Q_INVOKABLE bool isTajweedPageCached(int pageNumber, int riwayahId = 0, bool hd = false) const;
     Q_INVOKABLE void preloadSvgPage(int pageNumber, int riwayahId = 0);
+    Q_INVOKABLE static QString sanitizeSvgPage(const QString &rawSvg);
     Q_INVOKABLE bool isAlgeriaMushafAvailable(int riwayahId = 0) const;
     Q_INVOKABLE bool isAlgeriaPageCached(int pageNumber) const;
     Q_INVOKABLE void preloadAlgeriaPage(int pageNumber);
@@ -258,6 +275,9 @@ public:
     Q_INVOKABLE QString getAyahTafsir(int surah, int ayah, const QString &editionId = QString(), int riwayahId = 0) const;
     Q_INVOKABLE QVariantList getTafsirAndTranslations(int surah, int ayah, int riwayahId = 0) const;
     Q_INVOKABLE QString createTextShareFile(const QString &title, const QString &content) const;
+    Q_INVOKABLE void copyToClipboard(const QString &text) const;
+    Q_INVOKABLE QString getClipboardText() const;
+    Q_INVOKABLE void shareText(const QString &title, const QString &text) const;
 
     // Daily Listening Statistics (stored in settings)
     Q_INVOKABLE void recordAyahListened(int surah, int ayah);
@@ -271,6 +291,25 @@ public:
     Q_INVOKABLE void confirmTextModeDisclaimer(const QString &appVersion);
     Q_INVOKABLE void recordTextModeDisclaimerShown();
     Q_INVOKABLE bool isTextModeDisclaimerConfirmed(const QString &appVersion) const;
+
+    // Daily Wird & Khatmah Tracker
+    bool khatmahActive() const;
+    int khatmahUnit() const;
+    int khatmahDurationDays() const;
+    QString khatmahStartDate() const;
+    int khatmahCompletedDays() const;
+    int khatmahFinishedCount() const;
+    double khatmahCurrentWirdProgress();
+    double khatmahOverallProgress();
+    int khatmahCurrentWirdMaxPage() const;
+    int khatmahCurrentWirdLastPage() const;
+    Q_INVOKABLE void saveWirdPosition(int surah, int ayah, int page);
+    void updateKhatmahProgressFromReading(int surah, int ayah, int page);
+    Q_INVOKABLE void startKhatmah(int unit, int durationDays);
+    Q_INVOKABLE void resetKhatmah();
+    Q_INVOKABLE void markWirdCompleted(int dayIndex, bool completed);
+    Q_INVOKABLE QVariantList getKhatmahPlan();
+    Q_INVOKABLE QVariantMap getNextPendingWird();
 
 signals:
     void riwayahChanged();
@@ -301,6 +340,7 @@ signals:
     void audioPlaybackFailed(int surah, int ayah, bool isNetworkError);
     void listeningHistoryChanged();
     void onlineStateChanged(bool isOnline);
+    void khatmahChanged();
 
 private slots:
     void onMediaStatusChanged(QMediaPlayer::MediaStatus status);
@@ -438,6 +478,17 @@ private:
     void initAlgeriaPageMaps();
     mutable QCache<QString, QImage> m_pageImageCache;
     mutable QMutex m_renderMutex;
+
+    // Cache for download page stats to eliminate repeated disk scans
+    mutable QMap<int, int> m_cachedPagesCount;
+    mutable QMap<int, qint64> m_cachedPagesSize;
+    mutable QMap<QPair<int, bool>, int> m_cachedTajweedCount;
+    mutable QMap<QPair<int, bool>, qint64> m_cachedTajweedSize;
+    mutable int m_cachedAlgeriaCount;
+    mutable qint64 m_cachedAlgeriaSize;
+    mutable QMap<QString, int> m_cachedAudioCount;
+    mutable QMap<QString, qint64> m_cachedAudioSize;
+    void invalidateStatsCache();
 };
 
 #endif // QURANMANAGER_H

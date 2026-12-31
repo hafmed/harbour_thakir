@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="#FFD56B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Clock disc -->
+  <circle cx="32" cy="32" r="22" fill="#FFD56B" fill-opacity="0.15" />
+  <!-- Clock hands pointing to 12:00 (Midnight) -->
+  <line x1="32" y1="32" x2="32" y2="18" stroke-width="4.5" />
+  <line x1="32" y1="32" x2="32" y2="24" stroke-width="4.5" />
+  <circle cx="32" cy="32" r="3" fill="#FFD56B" />
+  <!-- Night moon accent -->
+  <path d="M48 10 C44 11 41 15 41 19 C41 23 44 26 48 27 C45 27 42 25 41 23 C40 21 41 17 44 14 Z" fill="#FFD56B" stroke-width="1" />
+</svg>

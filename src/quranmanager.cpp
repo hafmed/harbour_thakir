@@ -3,14 +3,21 @@
 #include "powerbuttonwatcher.h"
 
 #include <algorithm>
+#include <vector>
+#include <string>
+#include <cstdio>
+#include <cstdlib>
 #include <cmath>
 #include <QtMath>
 #include <QCoreApplication>
+#include <QGuiApplication>
+#include <QClipboard>
 #include <QDebug>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
 #include <QUrl>
+#include <QLocale>
 #include <QRegularExpression>
 #include <QSslConfiguration>
 #include <QSslError>
@@ -27,8 +34,8 @@ static QString cleanUthmaniText(const QString &text, int riwayah = 0);
 class PreloadNextAyahRunnable : public QRunnable
 {
 public:
-    PreloadNextAyahRunnable(QuranManager *mgr, int page, int surah, int ayah, int rId, bool dark, bool tajweed = false)
-        : m_mgr(mgr), m_page(page), m_surah(surah), m_ayah(ayah), m_rId(rId), m_dark(dark), m_tajweed(tajweed)
+    PreloadNextAyahRunnable(QuranManager *mgr, int page, int surah, int ayah, int rId, bool dark, bool tajweed = false, bool algeria = false)
+        : m_mgr(mgr), m_page(page), m_surah(surah), m_ayah(ayah), m_rId(rId), m_dark(dark), m_tajweed(tajweed), m_algeria(algeria)
     {
         setAutoDelete(true);
     }
@@ -36,7 +43,7 @@ public:
     void run() override
     {
         if (m_mgr) {
-            m_mgr->renderPageImage(m_page, m_surah, m_ayah, m_dark, m_rId, m_tajweed);
+            m_mgr->renderPageImage(m_page, m_surah, m_ayah, m_dark, m_rId, m_tajweed, m_algeria);
         }
     }
 
@@ -48,6 +55,7 @@ private:
     int m_rId;
     bool m_dark;
     bool m_tajweed;
+    bool m_algeria;
 };
 
 QuranManager::QuranManager(QObject *parent)
@@ -55,7 +63,7 @@ QuranManager::QuranManager(QObject *parent)
     , m_riwayah(1)
     , m_fontSize(32)
     , m_tafsirFontSize(24)
-    , m_viewMode(0) // Default to Text View
+    , m_viewMode(1) // Default to Mushaf Page View on first install
     , m_darkMode(false)
     , m_tajweedMode(false)
     , m_tajweedHdMode(false)
@@ -97,6 +105,8 @@ QuranManager::QuranManager(QObject *parent)
     , m_activeAudioReply(nullptr)
     , m_memCachedPageNumber(-1)
     , m_memCachedRiwayah(-1)
+    , m_cachedAlgeriaCount(-1)
+    , m_cachedAlgeriaSize(-1)
 {
     m_pageImageCache.setMaxCost(30);
     m_netManager->setNetworkAccessible(QNetworkAccessManager::Accessible);
@@ -112,7 +122,7 @@ QuranManager::QuranManager(QObject *parent)
     QSettings s(SettingsHelper::settingsFilePath(), QSettings::IniFormat);
     m_fontSize = s.value(QStringLiteral("quran/fontSize"), 32).toInt();
     m_tafsirFontSize = s.value(QStringLiteral("quran/tafsirFontSize"), 24).toInt();
-    m_viewMode = s.value(QStringLiteral("quran/viewMode"), 0).toInt();
+    m_viewMode = s.value(QStringLiteral("quran/viewMode"), 1).toInt();
     m_darkMode = s.value(QStringLiteral("quran/darkMode"), false).toBool();
     m_tajweedMode = s.value(QStringLiteral("quran/tajweedMode"), false).toBool();
     m_tajweedHdMode = s.value(QStringLiteral("quran/tajweedHdMode"), false).toBool();
@@ -124,21 +134,20 @@ QuranManager::QuranManager(QObject *parent)
     m_selectedTafsirEditionId = s.value(QStringLiteral("quran/tafsirEdition"), QStringLiteral("ar.muyassar")).toString();
 
     // Default Riwayah: check if previously chosen by user
-    if (s.contains(QStringLiteral("quran/riwayah"))) {
+    if (s.value(QStringLiteral("quran/riwayahCustomizedByUser"), false).toBool() && s.contains(QStringLiteral("quran/riwayah"))) {
         m_riwayah = s.value(QStringLiteral("quran/riwayah"), 1).toInt();
     } else {
-        // Auto-detect: if country is Algeria / Maghreb, default to Warsh (2)!
-        QString country = s.value(QStringLiteral("city/country")).toString().toLower();
-        QString tz = s.value(QStringLiteral("city/tz")).toString().toLower();
-        if (country.contains(QStringLiteral("algeria")) || country.contains(QString::fromUtf8("الجزائر"))
-            || country.contains(QStringLiteral("morocco")) || country.contains(QString::fromUtf8("المغرب"))
-            || country.contains(QStringLiteral("tunisia")) || country.contains(QString::fromUtf8("تونس"))
-            || country.contains(QStringLiteral("mauritania")) || country.contains(QString::fromUtf8("موريتانيا"))
-            || tz.contains(QStringLiteral("algiers")) || tz.contains(QStringLiteral("casablanca"))
-            || tz.contains(QStringLiteral("tunis"))) {
+        QString country = s.value(QStringLiteral("city/country")).toString();
+        QString countryCode = s.value(QStringLiteral("city/countryCode")).toString();
+        QString tz = s.value(QStringLiteral("city/tz")).toString();
+        if (isWarshCountry(country, countryCode, tz)) {
             m_riwayah = 2; // Warsh 'an Nafi'
+            if (!m_tajweedMode) {
+                m_algeriaMode = true;
+            }
         } else {
             m_riwayah = 1; // Hafs 'an 'Asim
+            m_algeriaMode = false;
         }
     }
 
@@ -233,6 +242,24 @@ int QuranManager::mapHafsToWarsh(int surah, int hafsAyah) const
     return m_hafsToWarshMap.value(hKey, static_cast<quint16>(hafsAyah));
 }
 
+int QuranManager::mapWarshToHafs(int surah, int warshAyah) const
+{
+    quint32 key = (static_cast<quint32>(surah) << 16) | static_cast<quint32>(warshAyah);
+    if (m_warshToHafsMap.contains(key)) {
+        return m_warshToHafsMap.value(key).start;
+    }
+    return warshAyah;
+}
+
+int QuranManager::getDisplayAyahNumber(int surah, int ayah, int riwayahId) const
+{
+    int rId = (riwayahId > 0) ? riwayahId : m_riwayah;
+    if (rId == 2) {
+        return mapWarshToHafs(surah, ayah);
+    }
+    return ayah;
+}
+
 void QuranManager::loadWarshToHafsMap()
 {
     m_warshToHafsMap.clear();
@@ -250,8 +277,9 @@ void QuranManager::loadWarshToHafsMap()
         }
     }
     if (!hasOffsetCols) {
-        m_db.exec(QStringLiteral("ALTER TABLE warsh_to_hafs_map ADD COLUMN start_ms INTEGER DEFAULT 0"));
-        m_db.exec(QStringLiteral("ALTER TABLE warsh_to_hafs_map ADD COLUMN end_ms INTEGER DEFAULT 0"));
+        QSqlQuery alterQ(m_db);
+        alterQ.exec(QStringLiteral("ALTER TABLE warsh_to_hafs_map ADD COLUMN start_ms INTEGER DEFAULT 0"));
+        alterQ.exec(QStringLiteral("ALTER TABLE warsh_to_hafs_map ADD COLUMN end_ms INTEGER DEFAULT 0"));
     }
 
     QSqlQuery q(QStringLiteral("SELECT surah_number, warsh_ayah, hafs_ayah_start, hafs_ayah_end, start_ms, end_ms FROM warsh_to_hafs_map"), m_db);
@@ -319,6 +347,7 @@ void QuranManager::initAlgeriaPageMaps()
             QVariantMap item;
             item[QStringLiteral("surah_number")] = s;
             item[QStringLiteral("ayah_number")] = ay;
+            item[QStringLiteral("display_ayah_number")] = getDisplayAyahNumber(s, ay, 2);
             item[QStringLiteral("page_number")] = p;
             item[QStringLiteral("start_line")] = sL;
             item[QStringLiteral("end_line")] = eL;
@@ -822,10 +851,15 @@ void QuranManager::setRiwayah(int rId)
 
         QSettings s(SettingsHelper::settingsFilePath(), QSettings::IniFormat);
         s.setValue(QStringLiteral("quran/riwayah"), m_riwayah);
+        s.setValue(QStringLiteral("quran/riwayahCustomizedByUser"), true);
 
         if (m_riwayah == 1 && m_algeriaMode) {
             m_algeriaMode = false;
             s.setValue(QStringLiteral("quran/algeriaMode"), false);
+            emit algeriaModeChanged();
+        } else if (m_riwayah == 2 && !m_tajweedMode) {
+            m_algeriaMode = true;
+            s.setValue(QStringLiteral("quran/algeriaMode"), true);
             emit algeriaModeChanged();
         }
 
@@ -850,6 +884,61 @@ void QuranManager::setRiwayah(int rId)
     }
 }
 
+bool QuranManager::isWarshCountry(const QString &countryName, const QString &countryCode, const QString &timezoneId)
+{
+    const QString cc = countryCode.trimmed().toUpper();
+    if (cc == QStringLiteral("DZ") || cc == QStringLiteral("MA") || cc == QStringLiteral("MR")
+        || cc == QStringLiteral("TN") || cc == QStringLiteral("LY") || cc == QStringLiteral("EH")) {
+        return true;
+    }
+
+    const QString c = countryName.toLower();
+    if (c.contains(QStringLiteral("algeria")) || c.contains(QString::fromUtf8("الجزائر")) || c.contains(QStringLiteral("algerie"))
+        || c.contains(QStringLiteral("morocco")) || c.contains(QString::fromUtf8("المغرب")) || c.contains(QStringLiteral("maroc"))
+        || c.contains(QStringLiteral("mauritania")) || c.contains(QString::fromUtf8("موريتانيا")) || c.contains(QStringLiteral("mauritanie"))
+        || c.contains(QStringLiteral("tunisia")) || c.contains(QString::fromUtf8("تونس")) || c.contains(QStringLiteral("tunisie"))
+        || c.contains(QStringLiteral("libya")) || c.contains(QString::fromUtf8("ليبيا"))) {
+        return true;
+    }
+
+    const QString tz = timezoneId.toLower();
+    if (tz.contains(QStringLiteral("algiers")) || tz.contains(QStringLiteral("casablanca"))
+        || tz.contains(QStringLiteral("nouakchott")) || tz.contains(QStringLiteral("tunis"))
+        || tz.contains(QStringLiteral("tripoli"))) {
+        return true;
+    }
+
+    return false;
+}
+
+void QuranManager::autoDetectRiwayahFromCity(const QString &country, const QString &countryCode, const QString &timezoneId, bool force)
+{
+    QSettings s(SettingsHelper::settingsFilePath(), QSettings::IniFormat);
+    if (!force && s.value(QStringLiteral("quran/riwayahCustomizedByUser"), false).toBool()) {
+        return;
+    }
+
+    QString c = country;
+    QString cc = countryCode;
+    QString tz = timezoneId;
+    if (c.isEmpty()) c = s.value(QStringLiteral("city/country")).toString();
+    if (cc.isEmpty()) cc = s.value(QStringLiteral("city/countryCode")).toString();
+    if (tz.isEmpty()) tz = s.value(QStringLiteral("city/tz")).toString();
+
+    if (c.isEmpty() && cc.isEmpty() && tz.isEmpty()) {
+        return;
+    }
+
+    int targetRiwayah = isWarshCountry(c, cc, tz) ? 2 : 1;
+    if (m_riwayah != targetRiwayah) {
+        setRiwayah(targetRiwayah);
+        s.setValue(QStringLiteral("quran/riwayahCustomizedByUser"), false);
+        s.sync();
+    } else if (targetRiwayah == 2 && !m_tajweedMode && !m_algeriaMode) {
+        setAlgeriaMode(true);
+    }
+}
+
 QString QuranManager::riwayahCode() const
 {
     return m_riwayah == 2 ? QStringLiteral("warsh") : QStringLiteral("hafs");
@@ -857,6 +946,13 @@ QString QuranManager::riwayahCode() const
 
 QString QuranManager::riwayahName() const
 {
+    QString lang = SettingsHelper::value(QStringLiteral("appLanguage"), QString()).toString().trimmed().toLower();
+    if (lang == QStringLiteral("system") || lang.isEmpty()) {
+        lang = QLocale::system().name().left(2).toLower();
+    }
+    if (lang != QStringLiteral("ar")) {
+        return m_riwayah == 2 ? QStringLiteral("Warsh 'an Nafi'") : QStringLiteral("Hafs 'an 'Asim");
+    }
     if (m_riwayah == 2) {
         return QString::fromUtf8("ورش عن نافع");
     }
@@ -1470,15 +1566,26 @@ QString QuranManager::selectedReciterId() const
 
 QString QuranManager::selectedReciterName() const
 {
+    QString lang = SettingsHelper::value(QStringLiteral("appLanguage"), QString()).toString().trimmed().toLower();
+    if (lang == QStringLiteral("system") || lang.isEmpty()) {
+        lang = QLocale::system().name().left(2).toLower();
+    }
+    bool isAr = (lang == QLatin1String("ar"));
+    QString nameKey = isAr ? QStringLiteral("name_ar") : QStringLiteral("name_en");
+
     QVariantList reciters = const_cast<QuranManager*>(this)->getAvailableReciters();
     for (const QVariant &r : reciters) {
         QVariantMap m = r.toMap();
         if (m.value(QStringLiteral("id")).toString() == m_selectedReciterId) {
-            return m.value(QStringLiteral("name_ar")).toString();
+            QString name = m.value(nameKey).toString();
+            if (name.isEmpty()) name = m.value(QStringLiteral("name_ar")).toString();
+            return name;
         }
     }
     if (!reciters.isEmpty()) {
-        return reciters.first().toMap().value(QStringLiteral("name_ar")).toString();
+        QString name = reciters.first().toMap().value(nameKey).toString();
+        if (name.isEmpty()) name = reciters.first().toMap().value(QStringLiteral("name_ar")).toString();
+        return name;
     }
     return QString();
 }
@@ -1863,7 +1970,9 @@ QVariantMap QuranManager::getAyah(int surahNumber, int ayahNumber, int riwayahId
 
     if (q.exec() && q.next()) {
         m[QStringLiteral("surah_number")] = sNum;
-        m[QStringLiteral("ayah_number")] = q.value(0).toInt();
+        int ayNum = q.value(0).toInt();
+        m[QStringLiteral("ayah_number")] = ayNum;
+        m[QStringLiteral("display_ayah_number")] = getDisplayAyahNumber(sNum, ayNum, rId);
         m[QStringLiteral("text_uthmani")] = cleanUthmaniText(q.value(1).toString(), rId);
         int pNum = getPageForAyah(sNum, effectiveAyah, rId);
         if (pNum <= 0) pNum = q.value(2).toInt();
@@ -2912,6 +3021,27 @@ QString QuranManager::createTextShareFile(const QString &title, const QString &c
     return filePath;
 }
 
+void QuranManager::copyToClipboard(const QString &text) const
+{
+    if (QClipboard *cb = QGuiApplication::clipboard()) {
+        cb->setText(text);
+    }
+}
+
+QString QuranManager::getClipboardText() const
+{
+    if (QClipboard *cb = QGuiApplication::clipboard()) {
+        return cb->text();
+    }
+    return QString();
+}
+
+void QuranManager::shareText(const QString &title, const QString &text) const
+{
+    Q_UNUSED(title);
+    copyToClipboard(text);
+}
+
 QString QuranManager::getCacheDirectory(int riwayahId) const
 {
     QString baseDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
@@ -3171,12 +3301,13 @@ QString QuranManager::getRenderedPageUrl(int pageNumber, int highlightSurah, int
                 QString strokeWidth = darkMode ? QStringLiteral("2") : QStringLiteral("1.5");
 
                 // Target: class="ayahPolygon" ... surah="X" ayah="Y"
-                QRegExp rx(QStringLiteral("(<path[^>]*class=\"ayahPolygon\"[^>]*surah=\"%1\"[^>]*ayah=\"%2\"[^>]*>)").arg(highlightSurah).arg(highlightAyah));
-                if (rx.indexIn(content) != -1) {
-                    QString tag = rx.cap(1);
+                QRegularExpression rx(QStringLiteral("(<path[^>]*class=\"ayahPolygon\"[^>]*surah=\"%1\"[^>]*ayah=\"%2\"[^>]*>)").arg(highlightSurah).arg(highlightAyah));
+                QRegularExpressionMatch match = rx.match(content);
+                if (match.hasMatch()) {
+                    QString tag = match.captured(1);
                     QString replacement = tag;
-                    replacement.remove(QRegExp(QStringLiteral("fill-opacity=\"[^\"]*\"")));
-                    replacement.remove(QRegExp(QStringLiteral("fill=\"[^\"]*\"")));
+                    replacement.remove(QRegularExpression(QStringLiteral("fill-opacity=\"[^\"]*\"")));
+                    replacement.remove(QRegularExpression(QStringLiteral("fill=\"[^\"]*\"")));
                     if (replacement.endsWith(QStringLiteral("/>"))) {
                         replacement.chop(2);
                     } else if (replacement.endsWith(QStringLiteral(">"))) {
@@ -3188,12 +3319,13 @@ QString QuranManager::getRenderedPageUrl(int pageNumber, int highlightSurah, int
                 }
 
                 // Also check reverse attribute order: ayah="Y" ... surah="X"
-                QRegExp rxRev(QStringLiteral("(<path[^>]*class=\"ayahPolygon\"[^>]*ayah=\"%1\"[^>]*surah=\"%2\"[^>]*>)").arg(highlightAyah).arg(highlightSurah));
-                if (rxRev.indexIn(content) != -1) {
-                    QString tag = rxRev.cap(1);
+                QRegularExpression rxRev(QStringLiteral("(<path[^>]*class=\"ayahPolygon\"[^>]*ayah=\"%1\"[^>]*surah=\"%2\"[^>]*>)").arg(highlightAyah).arg(highlightSurah));
+                QRegularExpressionMatch matchRev = rxRev.match(content);
+                if (matchRev.hasMatch()) {
+                    QString tag = matchRev.captured(1);
                     QString replacement = tag;
-                    replacement.remove(QRegExp(QStringLiteral("fill-opacity=\"[^\"]*\"")));
-                    replacement.remove(QRegExp(QStringLiteral("fill=\"[^\"]*\"")));
+                    replacement.remove(QRegularExpression(QStringLiteral("fill-opacity=\"[^\"]*\"")));
+                    replacement.remove(QRegularExpression(QStringLiteral("fill=\"[^\"]*\"")));
                     if (replacement.endsWith(QStringLiteral("/>"))) {
                         replacement.chop(2);
                     } else if (replacement.endsWith(QStringLiteral(">"))) {
@@ -3440,6 +3572,235 @@ static QRect detectTajweedMushafPageFrame(const QImage &img, int pageNumber)
     int cropW = qMax(10, bestRight - bestLeft);
     int cropH = qMax(10, bottom - top);
     return QRect(bestLeft, top, cropW, cropH);
+}
+
+QString QuranManager::sanitizeSvgPage(const QString &rawSvg)
+{
+    int gPos = rawSvg.indexOf(QStringLiteral("id=\"content\""));
+    if (gPos == -1) gPos = rawSvg.indexOf(QStringLiteral("id='content'"));
+    if (gPos == -1) return rawSvg;
+
+    int gClose = rawSvg.indexOf(QStringLiteral("</g>"), gPos);
+    if (gClose == -1) return rawSvg;
+
+    int firstPath = rawSvg.indexOf(QStringLiteral("<path"), gPos);
+    if (firstPath == -1 || firstPath > gClose) return rawSvg;
+
+    int secondPath = rawSvg.indexOf(QStringLiteral("<path"), firstPath + 5);
+    if (secondPath != -1 && secondPath < gClose) {
+        return rawSvg;
+    }
+
+    char quoteChar = '"';
+    int dPos = rawSvg.indexOf(QStringLiteral("d=\""), firstPath);
+    int dStartQuote = -1;
+    if (dPos != -1 && dPos < gClose) {
+        dStartQuote = dPos + 3;
+        quoteChar = '"';
+    } else {
+        dPos = rawSvg.indexOf(QStringLiteral("d='"), firstPath);
+        if (dPos != -1 && dPos < gClose) {
+            dStartQuote = dPos + 3;
+            quoteChar = '\'';
+        }
+    }
+    if (dStartQuote == -1) return rawSvg;
+
+    int dEndQuote = rawSvg.indexOf(QLatin1Char(quoteChar), dStartQuote);
+    if (dEndQuote == -1 || dEndQuote > gClose) return rawSvg;
+
+    int pathEnd = rawSvg.indexOf(QLatin1Char('>'), dEndQuote);
+    if (pathEnd == -1 || pathEnd > gClose) return rawSvg;
+
+    QString pathTagSnippet = rawSvg.mid(firstPath, pathEnd - firstPath + 1);
+    QString fillAttr = QStringLiteral("fill=\"#231f20\"");
+    QRegularExpression fillRe(QStringLiteral("fill=[\"']([^\"']*)[\"']"));
+    QRegularExpressionMatch fillMatch = fillRe.match(pathTagSnippet);
+    if (fillMatch.hasMatch()) {
+        fillAttr = QStringLiteral("fill=\"%1\"").arg(fillMatch.captured(1));
+    }
+
+    QString dStr = rawSvg.mid(dStartQuote, dEndQuote - dStartQuote);
+    QByteArray dBytes = dStr.toUtf8();
+    const char *p = dBytes.constData();
+    const char *end = p + dBytes.size();
+
+    double curX = 0.0, curY = 0.0;
+    double startX = 0.0, startY = 0.0;
+    char currentCmd = 0;
+
+    std::vector<std::string> subpaths;
+    subpaths.reserve(1500);
+
+    std::string currentPath;
+    currentPath.reserve(4096);
+
+    auto skipWs = [&]() {
+        while (p < end && (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n' || *p == ',')) {
+            p++;
+        }
+    };
+
+    auto nextNum = [&]() -> double {
+        skipWs();
+        if (p >= end) return 0.0;
+        char *nextP = nullptr;
+        double v = std::strtod(p, &nextP);
+        if (nextP && nextP > p) {
+            p = nextP;
+        } else {
+            p++;
+        }
+        return v;
+    };
+
+    while (p < end) {
+        skipWs();
+        if (p >= end) break;
+
+        char c = *p;
+        if ((c >= 'a' && c <= 'd') || (c >= 'f' && c <= 'z') ||
+            (c >= 'A' && c <= 'D') || (c >= 'F' && c <= 'Z')) {
+            currentCmd = c;
+            p++;
+            skipWs();
+        }
+
+        if (currentCmd == 'm' || currentCmd == 'M') {
+            bool isRel = (currentCmd == 'm');
+            double x = nextNum();
+            double y = nextNum();
+            if (isRel) { curX += x; curY += y; } else { curX = x; curY = y; }
+            startX = curX;
+            startY = curY;
+
+            if (!currentPath.empty()) {
+                subpaths.push_back(currentPath);
+                currentPath.clear();
+            }
+            char buf[64];
+            std::snprintf(buf, sizeof(buf), "M %.4f %.4f", curX, curY);
+            currentPath = buf;
+            currentCmd = isRel ? 'l' : 'L';
+        } else if (currentCmd == 'l' || currentCmd == 'L') {
+            bool isRel = (currentCmd == 'l');
+            double x = nextNum();
+            double y = nextNum();
+            if (isRel) { curX += x; curY += y; } else { curX = x; curY = y; }
+            char buf[64];
+            std::snprintf(buf, sizeof(buf), " L %.4f %.4f", curX, curY);
+            currentPath += buf;
+        } else if (currentCmd == 'h' || currentCmd == 'H') {
+            bool isRel = (currentCmd == 'h');
+            double x = nextNum();
+            if (isRel) curX += x; else curX = x;
+            char buf[64];
+            std::snprintf(buf, sizeof(buf), " L %.4f %.4f", curX, curY);
+            currentPath += buf;
+        } else if (currentCmd == 'v' || currentCmd == 'V') {
+            bool isRel = (currentCmd == 'v');
+            double y = nextNum();
+            if (isRel) curY += y; else curY = y;
+            char buf[64];
+            std::snprintf(buf, sizeof(buf), " L %.4f %.4f", curX, curY);
+            currentPath += buf;
+        } else if (currentCmd == 'c' || currentCmd == 'C') {
+            bool isRel = (currentCmd == 'c');
+            double x1 = nextNum();
+            double y1 = nextNum();
+            double x2 = nextNum();
+            double y2 = nextNum();
+            double x = nextNum();
+            double y = nextNum();
+            double absX1 = isRel ? (curX + x1) : x1;
+            double absY1 = isRel ? (curY + y1) : y1;
+            double absX2 = isRel ? (curX + x2) : x2;
+            double absY2 = isRel ? (curY + y2) : y2;
+            double absX  = isRel ? (curX + x)  : x;
+            double absY  = isRel ? (curY + y)  : y;
+            curX = absX;
+            curY = absY;
+            char buf[128];
+            std::snprintf(buf, sizeof(buf), " C %.4f %.4f %.4f %.4f %.4f %.4f", absX1, absY1, absX2, absY2, absX, absY);
+            currentPath += buf;
+        } else if (currentCmd == 's' || currentCmd == 'S') {
+            bool isRel = (currentCmd == 's');
+            double x2 = nextNum();
+            double y2 = nextNum();
+            double x = nextNum();
+            double y = nextNum();
+            double absX2 = isRel ? (curX + x2) : x2;
+            double absY2 = isRel ? (curY + y2) : y2;
+            double absX  = isRel ? (curX + x)  : x;
+            double absY  = isRel ? (curY + y)  : y;
+            curX = absX;
+            curY = absY;
+            char buf[96];
+            std::snprintf(buf, sizeof(buf), " S %.4f %.4f %.4f %.4f", absX2, absY2, absX, absY);
+            currentPath += buf;
+        } else if (currentCmd == 'q' || currentCmd == 'Q') {
+            bool isRel = (currentCmd == 'q');
+            double x1 = nextNum();
+            double y1 = nextNum();
+            double x = nextNum();
+            double y = nextNum();
+            double absX1 = isRel ? (curX + x1) : x1;
+            double absY1 = isRel ? (curY + y1) : y1;
+            double absX  = isRel ? (curX + x)  : x;
+            double absY  = isRel ? (curY + y)  : y;
+            curX = absX;
+            curY = absY;
+            char buf[96];
+            std::snprintf(buf, sizeof(buf), " Q %.4f %.4f %.4f %.4f", absX1, absY1, absX, absY);
+            currentPath += buf;
+        } else if (currentCmd == 't' || currentCmd == 'T') {
+            bool isRel = (currentCmd == 't');
+            double x = nextNum();
+            double y = nextNum();
+            double absX = isRel ? (curX + x) : x;
+            double absY = isRel ? (curY + y) : y;
+            curX = absX;
+            curY = absY;
+            char buf[64];
+            std::snprintf(buf, sizeof(buf), " T %.4f %.4f", absX, absY);
+            currentPath += buf;
+        } else if (currentCmd == 'z' || currentCmd == 'Z') {
+            curX = startX;
+            curY = startY;
+            currentPath += " Z";
+            currentCmd = 0;
+        } else {
+            p++;
+        }
+    }
+
+    if (!currentPath.empty()) {
+        subpaths.push_back(currentPath);
+    }
+
+    if (subpaths.empty()) {
+        return rawSvg;
+    }
+
+    QString replacement;
+    replacement.reserve(dStr.length() + static_cast<int>(subpaths.size()) * 60);
+    std::string currentChunk;
+    int chunkCount = 0;
+    for (size_t i = 0; i < subpaths.size(); ++i) {
+        if (!currentChunk.empty()) currentChunk += " ";
+        currentChunk += subpaths[i];
+        chunkCount++;
+        if (chunkCount >= 40 || i == subpaths.size() - 1) {
+            replacement += QStringLiteral("<path d=\"") + QString::fromUtf8(currentChunk.data(), static_cast<int>(currentChunk.size()))
+                    + QStringLiteral("\" ") + fillAttr + QStringLiteral(" fill-rule=\"evenodd\" />\n");
+            currentChunk.clear();
+            chunkCount = 0;
+        }
+    }
+
+    QString sanitized = rawSvg;
+    sanitized.replace(firstPath, pathEnd - firstPath + 1, replacement);
+    return sanitized;
 }
 
 QImage QuranManager::renderPageImage(int pageNumber, int highlightSurah, int highlightAyah, bool darkMode, int riwayahId, bool tajweedMode, bool algeriaMode, const QSize &requestedSize, QSize *size)
@@ -3970,7 +4331,7 @@ QImage QuranManager::renderPageImage(int pageNumber, int highlightSurah, int hig
     }
 
     bool isBasePage = (highlightSurah <= 0 || highlightAyah <= 0);
-    QString diskCachedPath = QStringLiteral("%1/base_r%2_p%3_d%4.png")
+    QString diskCachedPath = QStringLiteral("%1/base_r%2_p%3_d%4_v3.png")
             .arg(getRenderedPagesCacheDir())
             .arg(riwayahId)
             .arg(pageNumber)
@@ -4003,6 +4364,8 @@ QImage QuranManager::renderPageImage(int pageNumber, int highlightSurah, int hig
         }
         content = QString::fromUtf8(inFile.readAll());
         inFile.close();
+
+        content = sanitizeSvgPage(content);
 
         m_memCachedPageNumber = pageNumber;
         m_memCachedRiwayah = riwayahId;
@@ -4061,11 +4424,11 @@ QImage QuranManager::renderPageImage(int pageNumber, int highlightSurah, int hig
             content.remove(targetPathTag);
 
             QString highlightTag = targetPathTag;
-            highlightTag.remove(QRegExp(QStringLiteral("fill-opacity=[\"'][^\"']*[\"']")));
-            highlightTag.remove(QRegExp(QStringLiteral("fill=[\"'][^\"']*[\"']")));
-            highlightTag.remove(QRegExp(QStringLiteral("stroke=[\"'][^\"']*[\"']")));
-            highlightTag.remove(QRegExp(QStringLiteral("stroke-width=[\"'][^\"']*[\"']")));
-            highlightTag.remove(QRegExp(QStringLiteral("stroke-opacity=[\"'][^\"']*[\"']")));
+            highlightTag.remove(QRegularExpression(QStringLiteral("fill-opacity=[\"'][^\"']*[\"']")));
+            highlightTag.remove(QRegularExpression(QStringLiteral("fill=[\"'][^\"']*[\"']")));
+            highlightTag.remove(QRegularExpression(QStringLiteral("stroke=[\"'][^\"']*[\"']")));
+            highlightTag.remove(QRegularExpression(QStringLiteral("stroke-width=[\"'][^\"']*[\"']")));
+            highlightTag.remove(QRegularExpression(QStringLiteral("stroke-opacity=[\"'][^\"']*[\"']")));
             if (highlightTag.endsWith(QStringLiteral("/>"))) highlightTag.chop(2);
             else if (highlightTag.endsWith(QStringLiteral(">"))) highlightTag.chop(1);
             highlightTag += QStringLiteral(" fill=\"%1\" fill-opacity=\"%2\" stroke=\"none\" />")
@@ -4610,11 +4973,12 @@ void QuranManager::onPageDownloaded()
             if (data.size() > 500 && data.contains("<svg")) {
                 QString cacheDir = getCacheDirectory(riwayah);
                 QString localPath = QStringLiteral("%1/raw_%2.svg").arg(cacheDir, QString::number(pageNumber));
+                QString sanitized = sanitizeSvgPage(QString::fromUtf8(data));
                 QFile file(localPath);
                 if (file.open(QIODevice::WriteOnly)) {
-                    file.write(data);
+                    file.write(sanitized.toUtf8());
                     file.close();
-                    qDebug() << "[QuranManager] Successfully cached page" << pageNumber << "to" << localPath;
+                    qDebug() << "[QuranManager] Successfully cached sanitized page" << pageNumber << "to" << localPath;
                     emit pageCached(pageNumber);
                 } else {
                     qWarning() << "[QuranManager] Could not open file for writing:" << localPath << file.errorString();
@@ -4714,6 +5078,13 @@ void QuranManager::setReciter(const QString &reciterId)
         s.setValue(QStringLiteral("quran/reciterId"), m_selectedReciterId);
         s.sync();
         emit reciterChanged();
+        if (m_playingSurah > 0 && m_playingAyah > 0) {
+            if (isPlaying()) {
+                playAyah(m_playingSurah, m_playingAyah);
+            } else {
+                stopAudio();
+            }
+        }
     }
 }
 
@@ -4883,27 +5254,38 @@ void QuranManager::cacheAyahAudioInBackgroundByAudioAyah(const QString &reciterI
 
 void QuranManager::playCurrentAudioSubPart()
 {
-    if (m_currentAyahAudioFiles.isEmpty() || m_currentAudioFileIndex >= m_currentAyahAudioFiles.size()) {
+    if (!m_player || m_currentAyahAudioFiles.isEmpty() || m_currentAudioFileIndex >= m_currentAyahAudioFiles.size()) {
         return;
     }
 
     int audioAyah = m_currentAyahAudioFiles.at(m_currentAudioFileIndex);
     QString bundledFix = getBundledAudioFix(m_selectedReciterId, m_playingSurah, audioAyah);
     QString localPath = getLocalAudioPathByAudioAyah(m_selectedReciterId, m_playingSurah, audioAyah);
+
+    // Flush the previous verse from Qt 5 / GStreamer before loading the next source
+    // so the old verse cannot keep playing while the highlight has already moved.
+    m_player->stop();
+
     if (!bundledFix.isEmpty()) {
         if (!QFile::exists(localPath) || QFile(localPath).size() != QFile(bundledFix).size()) {
             QFile::remove(localPath);
             QFile::copy(bundledFix, localPath);
         }
-        qDebug() << "[QuranManager] Playing bundled fixed audio:" << bundledFix;
+        qDebug() << "[QuranManager] Playing bundled fixed audio:" << bundledFix
+                 << "(riwayah=" << m_riwayah << "reciter=" << m_selectedReciterId
+                 << "s=" << m_playingSurah << "a=" << m_playingAyah << "audioA=" << audioAyah << ")";
         m_player->setMedia(QUrl::fromLocalFile(bundledFix));
     } else if (QFile::exists(localPath) && QFile(localPath).size() > 1000) {
-        qDebug() << "[QuranManager] Playing offline local audio:" << localPath;
+        qDebug() << "[QuranManager] Playing offline local audio:" << localPath
+                 << "(riwayah=" << m_riwayah << "reciter=" << m_selectedReciterId
+                 << "s=" << m_playingSurah << "a=" << m_playingAyah << "audioA=" << audioAyah << ")";
         m_player->setMedia(QUrl::fromLocalFile(localPath));
     } else {
         QString audioUrl = getAyahAudioUrlByAudioAyah(m_selectedReciterId, m_playingSurah, audioAyah);
         if (audioUrl.isEmpty()) return;
-        qDebug() << "[QuranManager] Streaming audio from internet:" << audioUrl;
+        qDebug() << "[QuranManager] Streaming audio from internet:" << audioUrl
+                 << "(riwayah=" << m_riwayah << "reciter=" << m_selectedReciterId
+                 << "s=" << m_playingSurah << "a=" << m_playingAyah << "audioA=" << audioAyah << ")";
         emit audioStreamingNotice(m_playingSurah, audioAyah);
         m_player->setMedia(QUrl(audioUrl));
         cacheAyahAudioInBackgroundByAudioAyah(m_selectedReciterId, m_playingSurah, audioAyah);
@@ -4957,23 +5339,16 @@ void QuranManager::preloadNextAyahPage(int surah, int ayah)
     int rId = m_riwayah;
     bool dark = m_darkMode;
 
-    int nextPage = 0;
-    QSqlQuery q(m_db);
-    q.prepare(QStringLiteral("SELECT page_number FROM ayahs WHERE riwayah_id = ? AND surah_number = ? AND ayah_number = ?"));
-    q.addBindValue(rId);
-    q.addBindValue(nextSurah);
-    q.addBindValue(nextAyah);
-    if (q.exec() && q.next()) {
-        nextPage = q.value(0).toInt();
-    }
+    int nextPage = getPageForAyah(nextSurah, nextAyah, rId);
 
     if (nextPage > 0) {
-        // Ensure raw SVG or Tajweed image is downloaded if needed
+        // Ensure raw SVG, Tajweed, or Algerian Mushaf image is downloaded if needed
         preloadPage(nextPage);
 
         // Pre-render into RAM cache on background worker thread
-        bool tajweed = (m_tajweedMode && isTajweedMushafAvailable(rId));
-        QThreadPool::globalInstance()->start(new PreloadNextAyahRunnable(this, nextPage, nextSurah, nextAyah, rId, dark, tajweed));
+        bool algeria = (m_algeriaMode && rId == 2);
+        bool tajweed = (!algeria && m_tajweedMode && isTajweedMushafAvailable(rId));
+        QThreadPool::globalInstance()->start(new PreloadNextAyahRunnable(this, nextPage, nextSurah, nextAyah, rId, dark, tajweed, algeria));
     }
 }
 
@@ -5166,6 +5541,7 @@ QVariantList QuranManager::getBookmarks()
             QVariantMap m;
             m[QStringLiteral("surah_number")] = sNum;
             m[QStringLiteral("ayah_number")] = aNum;
+            m[QStringLiteral("display_ayah_number")] = getDisplayAyahNumber(sNum, aNum, m_riwayah);
 
             // Fetch ayah text and surah name
             if (m_db.isOpen()) {
@@ -5222,9 +5598,25 @@ void QuranManager::saveLastPosition(int surah, int ayah, int page)
     emit lastPositionChanged();
 }
 
+void QuranManager::invalidateStatsCache()
+{
+    m_cachedPagesCount.clear();
+    m_cachedPagesSize.clear();
+    m_cachedTajweedCount.clear();
+    m_cachedTajweedSize.clear();
+    m_cachedAlgeriaCount = -1;
+    m_cachedAlgeriaSize = -1;
+    m_cachedAudioCount.clear();
+    m_cachedAudioSize.clear();
+}
+
 int QuranManager::downloadedPagesCount() const
 {
-    return getDownloadedPagesCount(m_isDownloadingPages ? m_bulkPagesRiwayah : m_riwayah);
+    if (m_isDownloadingPages) {
+        int already = 604 - m_bulkPagesTotalInBatch;
+        return already + m_bulkPagesDownloadedInBatch;
+    }
+    return getDownloadedPagesCount(m_riwayah);
 }
 
 double QuranManager::pagesDownloadProgress() const
@@ -5236,16 +5628,23 @@ double QuranManager::pagesDownloadProgress() const
 int QuranManager::getDownloadedPagesCount(int riwayahId) const
 {
     if (riwayahId != 1 && riwayahId != 2) riwayahId = m_riwayah;
+    if (m_cachedPagesCount.contains(riwayahId)) {
+        return m_cachedPagesCount.value(riwayahId);
+    }
     int count = 0;
     for (int p = 1; p <= 604; ++p) {
         if (QFile::exists(getLocalPagePath(riwayahId, p))) count++;
     }
+    m_cachedPagesCount[riwayahId] = count;
     return count;
 }
 
 qint64 QuranManager::getPagesCacheSize(int riwayahId) const
 {
     if (riwayahId != 1 && riwayahId != 2) riwayahId = m_riwayah;
+    if (m_cachedPagesSize.contains(riwayahId)) {
+        return m_cachedPagesSize.value(riwayahId);
+    }
     QString dir = getCacheDirectory(riwayahId);
     QDir d(dir);
     qint64 total = 0;
@@ -5261,12 +5660,14 @@ qint64 QuranManager::getPagesCacheSize(int riwayahId) const
         total += fi.size();
     }
 
+    m_cachedPagesSize[riwayahId] = total;
     return total;
 }
 
 void QuranManager::clearPagesCache(int riwayahId)
 {
     cancelBulkPagesDownload();
+    invalidateStatsCache();
     if (riwayahId != 1 && riwayahId != 2) riwayahId = m_riwayah;
     QString dir = getCacheDirectory(riwayahId);
     QDir d(dir);
@@ -5334,6 +5735,7 @@ void QuranManager::fetchNextBulkPage()
     if (m_bulkPagesQueue.isEmpty()) {
         if (m_bulkPagesActiveCount <= 0) {
             m_isDownloadingPages = false;
+            invalidateStatsCache();
             emit bulkPagesProgressChanged();
         }
         return;
@@ -5386,13 +5788,17 @@ void QuranManager::cancelBulkPagesDownload()
 {
     m_isDownloadingPages = false;
     m_bulkPagesQueue.clear();
+    invalidateStatsCache();
     emit bulkPagesProgressChanged();
 }
 
 int QuranManager::downloadedTajweedPagesCount() const
 {
-    return getDownloadedTajweedPagesCount(m_isDownloadingTajweedPages ? m_bulkTajweedPagesRiwayah : m_riwayah,
-                                          m_isDownloadingTajweedPages ? m_bulkTajweedPagesHd : m_tajweedHdMode);
+    if (m_isDownloadingTajweedPages) {
+        int already = 604 - m_bulkTajweedPagesTotalInBatch;
+        return already + m_bulkTajweedPagesDownloadedInBatch;
+    }
+    return getDownloadedTajweedPagesCount(m_riwayah, m_tajweedHdMode);
 }
 
 double QuranManager::tajweedPagesDownloadProgress() const
@@ -5404,18 +5810,27 @@ double QuranManager::tajweedPagesDownloadProgress() const
 int QuranManager::getDownloadedTajweedPagesCount(int riwayahId, bool hd) const
 {
     if (riwayahId != 1 && riwayahId != 2) riwayahId = m_riwayah;
+    QPair<int, bool> key(riwayahId, hd);
+    if (m_cachedTajweedCount.contains(key)) {
+        return m_cachedTajweedCount.value(key);
+    }
     QString dir = getTajweedPagesCacheDir(riwayahId);
     QString exactName = hd ? QStringLiteral("page_%1_hd.jpg") : QStringLiteral("page_%1.jpg");
     int count = 0;
     for (int p = 1; p <= 604; ++p) {
         if (QFile::exists(QStringLiteral("%1/%2").arg(dir, exactName.arg(QString::number(p))))) count++;
     }
+    m_cachedTajweedCount[key] = count;
     return count;
 }
 
 qint64 QuranManager::getTajweedPagesCacheSize(int riwayahId, bool hd) const
 {
     if (riwayahId != 1 && riwayahId != 2) riwayahId = m_riwayah;
+    QPair<int, bool> key(riwayahId, hd);
+    if (m_cachedTajweedSize.contains(key)) {
+        return m_cachedTajweedSize.value(key);
+    }
     QString dir = getTajweedPagesCacheDir(riwayahId);
     QDir d(dir);
     qint64 total = 0;
@@ -5430,11 +5845,14 @@ qint64 QuranManager::getTajweedPagesCacheSize(int riwayahId, bool hd) const
         if (!hd && fi.fileName().contains(QStringLiteral("_hd"))) continue;
         total += fi.size();
     }
+    m_cachedTajweedSize[key] = total;
     return total;
 }
 
 void QuranManager::clearTajweedPagesCache(int riwayahId, bool hd)
 {
+    cancelBulkTajweedPagesDownload();
+    invalidateStatsCache();
     if (m_isDownloadingTajweedPages && m_bulkTajweedPagesHd == hd) {
         cancelBulkTajweedPagesDownload();
     }
@@ -5500,6 +5918,7 @@ void QuranManager::cancelBulkTajweedPagesDownload()
     m_isDownloadingTajweedPages = false;
     m_bulkTajweedPagesQueue.clear();
     m_bulkTajweedPagesActiveCount = 0;
+    invalidateStatsCache();
     emit bulkTajweedPagesProgressChanged();
 }
 
@@ -5510,6 +5929,7 @@ void QuranManager::fetchNextBulkTajweedPage()
     if (m_bulkTajweedPagesQueue.isEmpty()) {
         if (m_bulkTajweedPagesActiveCount <= 0) {
             m_isDownloadingTajweedPages = false;
+            invalidateStatsCache();
             emit bulkTajweedPagesProgressChanged();
         }
         return;
@@ -5563,6 +5983,10 @@ void QuranManager::fetchNextBulkTajweedPage()
 
 int QuranManager::downloadedAlgeriaPagesCount() const
 {
+    if (m_isDownloadingAlgeriaPages) {
+        int already = 706 - m_bulkAlgeriaPagesTotalInBatch;
+        return already + m_bulkAlgeriaPagesDownloadedInBatch;
+    }
     return getDownloadedAlgeriaPagesCount();
 }
 
@@ -5574,6 +5998,9 @@ double QuranManager::algeriaPagesDownloadProgress() const
 
 int QuranManager::getDownloadedAlgeriaPagesCount() const
 {
+    if (m_cachedAlgeriaCount >= 0) {
+        return m_cachedAlgeriaCount;
+    }
     QString dir = getAlgeriaPagesCacheDir();
     int count = 0;
     for (int p = 1; p <= 706; ++p) {
@@ -5581,11 +6008,15 @@ int QuranManager::getDownloadedAlgeriaPagesCount() const
             count++;
         }
     }
+    m_cachedAlgeriaCount = count;
     return count;
 }
 
 qint64 QuranManager::getAlgeriaPagesCacheSize() const
 {
+    if (m_cachedAlgeriaSize >= 0) {
+        return m_cachedAlgeriaSize;
+    }
     QString dir = getAlgeriaPagesCacheDir();
     QDir d(dir);
     qint64 total = 0;
@@ -5593,6 +6024,7 @@ qint64 QuranManager::getAlgeriaPagesCacheSize() const
     for (const QFileInfo &fi : list) {
         total += fi.size();
     }
+    m_cachedAlgeriaSize = total;
     return total;
 }
 
@@ -5601,6 +6033,7 @@ void QuranManager::clearAlgeriaPagesCache()
     if (m_isDownloadingAlgeriaPages) {
         cancelBulkAlgeriaPagesDownload();
     }
+    invalidateStatsCache();
     QString dir = getAlgeriaPagesCacheDir();
     QDir d(dir);
     const QFileInfoList list = d.entryInfoList(QDir::Files);
@@ -5649,6 +6082,7 @@ void QuranManager::cancelBulkAlgeriaPagesDownload()
     m_isDownloadingAlgeriaPages = false;
     m_bulkAlgeriaPagesQueue.clear();
     m_bulkAlgeriaPagesActiveCount = 0;
+    invalidateStatsCache();
     emit bulkAlgeriaPagesProgressChanged();
 }
 
@@ -5659,6 +6093,7 @@ void QuranManager::fetchNextBulkAlgeriaPage()
     if (m_bulkAlgeriaPagesQueue.isEmpty()) {
         if (m_bulkAlgeriaPagesActiveCount <= 0) {
             m_isDownloadingAlgeriaPages = false;
+            invalidateStatsCache();
             emit bulkAlgeriaPagesProgressChanged();
         }
         return;
@@ -5706,6 +6141,9 @@ void QuranManager::fetchNextBulkAlgeriaPage()
 
 int QuranManager::downloadedAudioCount() const
 {
+    if (m_isDownloadingAudio) {
+        return m_audioDownloadedInBatch;
+    }
     return getDownloadedAudioCount(m_selectedReciterId);
 }
 
@@ -5718,15 +6156,23 @@ double QuranManager::audioDownloadProgress() const
 int QuranManager::getDownloadedAudioCount(const QString &reciterId) const
 {
     QString rId = reciterId.isEmpty() ? m_selectedReciterId : reciterId;
+    if (m_cachedAudioCount.contains(rId)) {
+        return m_cachedAudioCount.value(rId);
+    }
     QString dir = getAudioCacheDirectory(rId);
     QDir d(dir);
     QStringList files = d.entryList(QStringList() << QStringLiteral("*.mp3"), QDir::Files);
-    return files.size();
+    int count = files.size();
+    m_cachedAudioCount[rId] = count;
+    return count;
 }
 
 qint64 QuranManager::getAudioCacheSize(const QString &reciterId) const
 {
     QString rId = reciterId.isEmpty() ? m_selectedReciterId : reciterId;
+    if (m_cachedAudioSize.contains(rId)) {
+        return m_cachedAudioSize.value(rId);
+    }
     QString dir = getAudioCacheDirectory(rId);
     QDir d(dir);
     qint64 total = 0;
@@ -5734,12 +6180,14 @@ qint64 QuranManager::getAudioCacheSize(const QString &reciterId) const
     for (const QFileInfo &fi : list) {
         total += fi.size();
     }
+    m_cachedAudioSize[rId] = total;
     return total;
 }
 
 void QuranManager::clearAudioCache(const QString &reciterId)
 {
     cancelAudioDownload();
+    invalidateStatsCache();
     QString rId = reciterId.isEmpty() ? m_selectedReciterId : reciterId;
     QString dir = getAudioCacheDirectory(rId);
     QDir d(dir);
@@ -5874,6 +6322,7 @@ void QuranManager::fetchNextAudio()
     if (m_audioDownloadQueue.isEmpty()) {
         m_isDownloadingAudio = false;
         m_audioDownloadStatus = QString::fromUtf8("اكتمل التحميل بنجاح");
+        invalidateStatsCache();
         emit audioDownloadProgressChanged();
         return;
     }
@@ -5960,6 +6409,7 @@ void QuranManager::cancelAudioDownload()
         m_activeAudioReply = nullptr;
     }
     m_audioDownloadStatus = QString::fromUtf8("تم إيقاف التحميل");
+    invalidateStatsCache();
     emit audioDownloadProgressChanged();
 }
 
@@ -6117,4 +6567,360 @@ bool QuranManager::isTextModeDisclaimerConfirmed(const QString &appVersion) cons
     QString confirmedVersion = s.value(QStringLiteral("quran/disclaimer_confirmed_version")).toString();
     bool isConfirmed = s.value(QStringLiteral("quran/disclaimer_confirmed"), false).toBool();
     return isConfirmed && (confirmedVersion == appVersion);
+}
+
+// --- Daily Wird & Khatmah Tracker -----------------------------------------
+
+bool QuranManager::khatmahActive() const
+{
+    return SettingsHelper::value(QStringLiteral("quran/khatmah_active"), false).toBool();
+}
+
+int QuranManager::khatmahUnit() const
+{
+    return SettingsHelper::value(QStringLiteral("quran/khatmah_unit"), 0).toInt();
+}
+
+int QuranManager::khatmahDurationDays() const
+{
+    int d = SettingsHelper::value(QStringLiteral("quran/khatmah_duration_days"), 30).toInt();
+    return qBound(1, d, 240);
+}
+
+QString QuranManager::khatmahStartDate() const
+{
+    return SettingsHelper::value(QStringLiteral("quran/khatmah_start_date")).toString();
+}
+
+int QuranManager::khatmahFinishedCount() const
+{
+    return SettingsHelper::value(QStringLiteral("quran/khatmah_finished_count"), 0).toInt();
+}
+
+static QSet<int> loadCompletedWirdDays()
+{
+    QSet<int> res;
+    const QString raw = SettingsHelper::value(QStringLiteral("quran/khatmah_completed_days")).toString();
+    if (raw.isEmpty()) return res;
+    const QStringList parts = raw.split(QLatin1Char(','), QString::SkipEmptyParts);
+    for (const QString &p : parts) {
+        bool ok = false;
+        int d = p.toInt(&ok);
+        if (ok && d > 0) res.insert(d);
+    }
+    return res;
+}
+
+static void saveCompletedWirdDays(const QSet<int> &days)
+{
+    QList<int> sorted = days.values();
+    std::sort(sorted.begin(), sorted.end());
+    QStringList strs;
+    strs.reserve(sorted.size());
+    for (int d : sorted) strs.append(QString::number(d));
+    SettingsHelper::setValue(QStringLiteral("quran/khatmah_completed_days"), strs.join(QLatin1Char(',')));
+}
+
+int QuranManager::khatmahCompletedDays() const
+{
+    if (!khatmahActive()) return 0;
+    QSet<int> done = loadCompletedWirdDays();
+    int dur = khatmahDurationDays();
+    int count = 0;
+    for (int d : done) {
+        if (d >= 1 && d <= dur) count++;
+    }
+    return count;
+}
+
+void QuranManager::startKhatmah(int unit, int durationDays)
+{
+    int clampedUnit = (unit == 1) ? 1 : 0;
+    int clampedDays = qBound(1, durationDays, 240);
+    SettingsHelper::setValue(QStringLiteral("quran/khatmah_active"), true);
+    SettingsHelper::setValue(QStringLiteral("quran/khatmah_unit"), clampedUnit);
+    SettingsHelper::setValue(QStringLiteral("quran/khatmah_duration_days"), clampedDays);
+    SettingsHelper::setValue(QStringLiteral("quran/khatmah_start_date"), QDate::currentDate().toString(Qt::ISODate));
+    SettingsHelper::setValue(QStringLiteral("quran/khatmah_completed_days"), QString());
+    SettingsHelper::setValue(QStringLiteral("quran/khatmah_counted_completion"), false);
+    SettingsHelper::setValue(QStringLiteral("quran/khatmah_current_wird_day"), 0);
+    SettingsHelper::setValue(QStringLiteral("quran/khatmah_current_wird_max_page"), 0);
+    SettingsHelper::setValue(QStringLiteral("quran/khatmah_current_wird_last_page"), 0);
+    emit khatmahChanged();
+}
+
+void QuranManager::resetKhatmah()
+{
+    SettingsHelper::setValue(QStringLiteral("quran/khatmah_active"), false);
+    SettingsHelper::setValue(QStringLiteral("quran/khatmah_completed_days"), QString());
+    SettingsHelper::setValue(QStringLiteral("quran/khatmah_counted_completion"), false);
+    SettingsHelper::setValue(QStringLiteral("quran/khatmah_current_wird_day"), 0);
+    SettingsHelper::setValue(QStringLiteral("quran/khatmah_current_wird_max_page"), 0);
+    SettingsHelper::setValue(QStringLiteral("quran/khatmah_current_wird_last_page"), 0);
+    emit khatmahChanged();
+}
+
+int QuranManager::khatmahCurrentWirdMaxPage() const
+{
+    if (!khatmahActive()) return 0;
+    return SettingsHelper::value(QStringLiteral("quran/khatmah_current_wird_max_page"), 0).toInt();
+}
+
+int QuranManager::khatmahCurrentWirdLastPage() const
+{
+    if (!khatmahActive()) return 0;
+    return SettingsHelper::value(QStringLiteral("quran/khatmah_current_wird_last_page"), 0).toInt();
+}
+
+void QuranManager::saveWirdPosition(int surah, int ayah, int page)
+{
+    if (!khatmahActive() || page < 1) return;
+    int pNum = (page >= 1 && page <= maxPages()) ? page : getPageForAyah(surah, ayah, m_riwayah);
+    if (pNum >= 1) {
+        QVariantMap next = getNextPendingWird();
+        if (!next.isEmpty() && !next.value(QStringLiteral("completed")).toBool()) {
+            int startP = next.value(QStringLiteral("startPage")).toInt();
+            int endP = next.value(QStringLiteral("endPage")).toInt();
+            if (pNum >= startP && pNum <= endP) {
+                SettingsHelper::setValue(QStringLiteral("quran/khatmah_current_wird_last_page"), pNum);
+            }
+        }
+    }
+    updateKhatmahProgressFromReading(surah, ayah, pNum);
+}
+
+double QuranManager::khatmahCurrentWirdProgress()
+{
+    if (!khatmahActive()) return 0.0;
+    QVariantMap next = getNextPendingWird();
+    if (next.isEmpty() || next.value(QStringLiteral("completed")).toBool()) return 0.0;
+    int dayIdx = next.value(QStringLiteral("dayIndex")).toInt();
+    int trackedDay = SettingsHelper::value(QStringLiteral("quran/khatmah_current_wird_day"), 0).toInt();
+    if (trackedDay != dayIdx) return 0.0;
+    int maxP = khatmahCurrentWirdMaxPage();
+    int startP = next.value(QStringLiteral("startPage")).toInt();
+    int endP = next.value(QStringLiteral("endPage")).toInt();
+    if (maxP < startP || endP < startP) return 0.0;
+    double totalPages = static_cast<double>(endP - startP + 1);
+    double readPages = static_cast<double>(qMin(maxP, endP) - startP + 1);
+    return qBound(0.0, readPages / qMax(1.0, totalPages), 1.0);
+}
+
+double QuranManager::khatmahOverallProgress()
+{
+    if (!khatmahActive()) return 0.0;
+    int dur = khatmahDurationDays();
+    if (dur <= 0) return 0.0;
+    double done = static_cast<double>(khatmahCompletedDays());
+    double partial = khatmahCurrentWirdProgress();
+    return qBound(0.0, (done + partial) / static_cast<double>(dur), 1.0);
+}
+
+void QuranManager::updateKhatmahProgressFromReading(int surah, int ayah, int page)
+{
+    Q_UNUSED(surah);
+    Q_UNUSED(ayah);
+    if (!khatmahActive() || page < 1) return;
+
+    for (int step = 0; step < 5; ++step) {
+        QVariantMap next = getNextPendingWird();
+        if (next.isEmpty() || next.value(QStringLiteral("completed")).toBool()) {
+            break;
+        }
+        int dayIdx = next.value(QStringLiteral("dayIndex")).toInt();
+        int startP = next.value(QStringLiteral("startPage")).toInt();
+        int endP = next.value(QStringLiteral("endPage")).toInt();
+        if (startP <= 0 || endP < startP) break;
+
+        if (page < startP || page > endP + 1) {
+            break;
+        }
+
+        int trackedDay = SettingsHelper::value(QStringLiteral("quran/khatmah_current_wird_day"), 0).toInt();
+        int maxP = SettingsHelper::value(QStringLiteral("quran/khatmah_current_wird_max_page"), 0).toInt();
+        if (trackedDay != dayIdx) {
+            trackedDay = dayIdx;
+            maxP = 0;
+            SettingsHelper::setValue(QStringLiteral("quran/khatmah_current_wird_day"), dayIdx);
+        }
+
+        if (page >= endP) {
+            SettingsHelper::setValue(QStringLiteral("quran/khatmah_current_wird_max_page"), 0);
+            SettingsHelper::setValue(QStringLiteral("quran/khatmah_current_wird_last_page"), 0);
+            markWirdCompleted(dayIdx, true);
+            continue;
+        } else if (page > maxP) {
+            SettingsHelper::setValue(QStringLiteral("quran/khatmah_current_wird_max_page"), page);
+            emit khatmahChanged();
+        }
+        break;
+    }
+}
+
+void QuranManager::markWirdCompleted(int dayIndex, bool completed)
+{
+    if (!khatmahActive()) return;
+    int dur = khatmahDurationDays();
+    if (dayIndex < 1 || dayIndex > dur) return;
+
+    QSet<int> done = loadCompletedWirdDays();
+    if (completed) {
+        done.insert(dayIndex);
+    } else {
+        done.remove(dayIndex);
+    }
+    saveCompletedWirdDays(done);
+
+    int validDone = 0;
+    for (int d : done) {
+        if (d >= 1 && d <= dur) validDone++;
+    }
+    if (validDone >= dur && !SettingsHelper::value(QStringLiteral("quran/khatmah_counted_completion"), false).toBool()) {
+        SettingsHelper::setValue(QStringLiteral("quran/khatmah_counted_completion"), true);
+        SettingsHelper::setValue(QStringLiteral("quran/khatmah_finished_count"), khatmahFinishedCount() + 1);
+    }
+    emit khatmahChanged();
+}
+
+QVariantList QuranManager::getKhatmahPlan()
+{
+    QVariantList plan;
+    if (!khatmahActive() || !m_db.isOpen()) return plan;
+
+    int unit = khatmahUnit();
+    int totalDays = khatmahDurationDays();
+    QSet<int> doneSet = loadCompletedWirdDays();
+    int rId = (m_riwayah == 1) ? 2 : 1;
+
+    struct RubBounds {
+        int hizb = 1;
+        int rub = 1;
+        qint64 minId = 0;
+        qint64 maxId = 0;
+    };
+    QVector<RubBounds> rubs;
+    rubs.reserve(240);
+
+    {
+        QSqlQuery q(m_db);
+        q.prepare(QStringLiteral(
+            "SELECT hizb_number, rub_number, MIN(id), MAX(id) "
+            "FROM ayahs WHERE riwayah_id = ? "
+            "GROUP BY hizb_number, rub_number "
+            "ORDER BY hizb_number ASC, rub_number ASC"));
+        q.addBindValue(rId);
+        if (q.exec()) {
+            while (q.next()) {
+                RubBounds rb;
+                rb.hizb = q.value(0).toInt();
+                rb.rub = q.value(1).toInt();
+                rb.minId = q.value(2).toLongLong();
+                rb.maxId = q.value(3).toLongLong();
+                rubs.append(rb);
+            }
+        }
+    }
+    if (rubs.isEmpty()) return plan;
+
+    QHash<int, QPair<QString, QString>> surahNames;
+    {
+        QSqlQuery sq(QStringLiteral("SELECT number, name_ar, name_en FROM surahs"), m_db);
+        while (sq.next()) {
+            surahNames.insert(sq.value(0).toInt(), qMakePair(sq.value(1).toString(), sq.value(2).toString()));
+        }
+    }
+
+    auto fetchAyahInfo = [&](qint64 rowId) -> QVariantMap {
+        QVariantMap info;
+        QSqlQuery aq(m_db);
+        aq.prepare(QStringLiteral("SELECT surah_number, ayah_number, page_number, juz_number, hizb_number, rub_number FROM ayahs WHERE id = ?"));
+        aq.addBindValue(rowId);
+        if (aq.exec() && aq.next()) {
+            int s = aq.value(0).toInt();
+            int a = aq.value(1).toInt();
+            int p = getPageForAyah(s, a, m_riwayah);
+            if (p <= 0) p = aq.value(2).toInt();
+            info[QStringLiteral("surah")] = s;
+            info[QStringLiteral("ayah")] = a;
+            info[QStringLiteral("page")] = p;
+            info[QStringLiteral("juz")] = aq.value(3).toInt();
+            info[QStringLiteral("hizb")] = aq.value(4).toInt();
+            info[QStringLiteral("rub")] = aq.value(5).toInt();
+            QPair<QString, QString> sn = surahNames.value(s);
+            info[QStringLiteral("surah_ar")] = sn.first;
+            info[QStringLiteral("surah_en")] = sn.second;
+        }
+        return info;
+    };
+
+    int totalRubs = rubs.size();
+    bool useJuzBlocks = (unit == 0 && totalDays <= 30);
+    int totalBlocks = useJuzBlocks ? 30 : totalRubs;
+    int base = totalBlocks / totalDays;
+    int rem = totalBlocks % totalDays;
+    int cursor = 0;
+
+    QDate startDt = QDate::fromString(khatmahStartDate(), Qt::ISODate);
+    if (!startDt.isValid()) startDt = QDate::currentDate();
+
+    for (int day = 1; day <= totalDays; ++day) {
+        int count = base + (day <= rem ? 1 : 0);
+        if (count <= 0) continue;
+
+        int blockStart = cursor;
+        int blockEnd = cursor + count - 1;
+        cursor += count;
+
+        int startRubIdx = useJuzBlocks ? qBound(0, blockStart * 8, totalRubs - 1) : qBound(0, blockStart, totalRubs - 1);
+        int endRubIdx = useJuzBlocks ? qBound(0, (blockEnd + 1) * 8 - 1, totalRubs - 1) : qBound(0, blockEnd, totalRubs - 1);
+
+        QVariantMap startInfo = fetchAyahInfo(rubs.at(startRubIdx).minId);
+        QVariantMap endInfo = fetchAyahInfo(rubs.at(endRubIdx).maxId);
+
+        QVariantMap item;
+        item[QStringLiteral("dayIndex")] = day;
+        item[QStringLiteral("dateStr")] = startDt.addDays(day - 1).toString(QStringLiteral("yyyy-MM-dd"));
+        item[QStringLiteral("completed")] = doneSet.contains(day);
+        item[QStringLiteral("rubCount")] = (endRubIdx - startRubIdx + 1);
+        item[QStringLiteral("juzCount")] = useJuzBlocks ? count : ((endRubIdx - startRubIdx + 1) / 8.0);
+        item[QStringLiteral("startRubGlobal")] = startRubIdx + 1;
+        item[QStringLiteral("endRubGlobal")] = endRubIdx + 1;
+
+        item[QStringLiteral("startSurah")] = startInfo.value(QStringLiteral("surah")).toInt();
+        item[QStringLiteral("startAyah")] = startInfo.value(QStringLiteral("ayah")).toInt();
+        item[QStringLiteral("startPage")] = startInfo.value(QStringLiteral("page")).toInt();
+        item[QStringLiteral("startJuz")] = startInfo.value(QStringLiteral("juz")).toInt();
+        item[QStringLiteral("startHizb")] = rubs.at(startRubIdx).hizb;
+        item[QStringLiteral("startRub")] = rubs.at(startRubIdx).rub;
+        item[QStringLiteral("startSurahAr")] = startInfo.value(QStringLiteral("surah_ar")).toString();
+        item[QStringLiteral("startSurahEn")] = startInfo.value(QStringLiteral("surah_en")).toString();
+
+        item[QStringLiteral("endSurah")] = endInfo.value(QStringLiteral("surah")).toInt();
+        item[QStringLiteral("endAyah")] = endInfo.value(QStringLiteral("ayah")).toInt();
+        item[QStringLiteral("endPage")] = endInfo.value(QStringLiteral("page")).toInt();
+        item[QStringLiteral("endJuz")] = endInfo.value(QStringLiteral("juz")).toInt();
+        item[QStringLiteral("endHizb")] = rubs.at(endRubIdx).hizb;
+        item[QStringLiteral("endRub")] = rubs.at(endRubIdx).rub;
+        item[QStringLiteral("endSurahAr")] = endInfo.value(QStringLiteral("surah_ar")).toString();
+        item[QStringLiteral("endSurahEn")] = endInfo.value(QStringLiteral("surah_en")).toString();
+
+        plan.append(item);
+    }
+
+    return plan;
+}
+
+QVariantMap QuranManager::getNextPendingWird()
+{
+    QVariantList plan = getKhatmahPlan();
+    for (const QVariant &v : plan) {
+        QVariantMap m = v.toMap();
+        if (!m.value(QStringLiteral("completed")).toBool()) {
+            return m;
+        }
+    }
+    if (!plan.isEmpty()) {
+        return plan.last().toMap();
+    }
+    return QVariantMap();
 }

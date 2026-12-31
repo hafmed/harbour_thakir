@@ -47,8 +47,8 @@ Page {
                 width: parent.width
                 currentIndex: prayerManager.use24HourFormat ? 1 : 0
                 menu: ContextMenu {
-                    MenuItem { text: formatDigits(qsTr("12-hour (am / pm)")) }
-                    MenuItem { text: formatDigits(qsTr("24-hour")) }
+                    MenuItem { text: qsTr("12-hour (am / pm)") }
+                    MenuItem { text: qsTr("24-hour") }
                 }
                 onCurrentIndexChanged: prayerManager.use24HourFormat = (currentIndex === 1)
             }
@@ -64,7 +64,7 @@ Page {
                 menu: ContextMenu {
                     MenuItem { text: prayerManager.isArabicLanguage ? "تلقائي (بحسب الدولة والمدينة)" : qsTr("Automatic (by country & city)") }
                     MenuItem { text: prayerManager.isArabicLanguage ? "معطّل (التوقيت القياسي)" : qsTr("Disabled (Standard time)") }
-                    MenuItem { text: prayerManager.isArabicLanguage ? prayerManager.formatDigits("مفعّل (+1 ساعة)") : qsTr("Enabled (+1 hour)") }
+                    MenuItem { text: prayerManager.isArabicLanguage ? "مفعّل (+1 ساعة)" : qsTr("Enabled (+1 hour)") }
                 }
                 onCurrentIndexChanged: {
                     if (currentIndex >= 0 && currentIndex <= 2) {
@@ -76,10 +76,11 @@ Page {
             SectionHeader { text: qsTr("Prayer time adjustments") }
 
             Label {
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                 color: Theme.secondaryColor
                 text: formatDigits(qsTr("Fine-tune each prayer time (±30 min) to match your local mosque."))
             }
@@ -87,6 +88,7 @@ Page {
             Repeater {
                 model: ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"]
                 delegate: Slider {
+                    id: prayerSlider
                     width: parent.width
                     minimumValue: -30
                     maximumValue: 30
@@ -100,16 +102,24 @@ Page {
                     onSliderValueChanged: {
                         prayerManager.setPrayerAdjustment(modelData, Math.round(value))
                     }
+
+                    Connections {
+                        target: prayerManager
+                        onActiveFavoriteIdChanged: {
+                            prayerSlider.value = prayerManager.prayerAdjustment(modelData)
+                        }
+                    }
                 }
             }
 
             SectionHeader { text: qsTr("Hijri calendar") }
 
             Label {
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                 color: Theme.secondaryColor
                 text: formatDigits(qsTr("Adjust the Islamic date by ±3 days to match your local moon-sighting."))
             }
@@ -125,13 +135,13 @@ Page {
                     return idx >= 0 ? idx : 3
                 }
                 menu: ContextMenu {
-                    MenuItem { text: formatDigits(qsTr("-3 days")) }
-                    MenuItem { text: formatDigits(qsTr("-2 days")) }
-                    MenuItem { text: formatDigits(qsTr("-1 day")) }
-                    MenuItem { text: formatDigits(qsTr("0 days (default)")) }
-                    MenuItem { text: formatDigits(qsTr("+1 day")) }
-                    MenuItem { text: formatDigits(qsTr("+2 days")) }
-                    MenuItem { text: formatDigits(qsTr("+3 days")) }
+                    MenuItem { text: qsTr("-3 days") }
+                    MenuItem { text: qsTr("-2 days") }
+                    MenuItem { text: qsTr("-1 day") }
+                    MenuItem { text: qsTr("0 days (default)") }
+                    MenuItem { text: qsTr("+1 day") }
+                    MenuItem { text: qsTr("+2 days") }
+                    MenuItem { text: qsTr("+3 days") }
                 }
                 onCurrentIndexChanged: {
                     if (currentIndex >= 0 && currentIndex < adjustmentValues.length) {
@@ -141,10 +151,11 @@ Page {
             }
 
             Label {
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
-                font.pixelSize: Theme.fontSizeExtraSmall
-                color: Theme.highlightColor
+                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
+                color: prayerManager.accentColor
                 text: formatDigits(qsTr("Resulting date: %1").arg(prayerManager.hijriDate))
             }
 

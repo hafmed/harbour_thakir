@@ -207,11 +207,12 @@ Page {
             }
 
             Label {
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                 visible: !prayerManager.hasCity
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeMedium
+                font.pixelSize: Math.round(Theme.fontSizeMedium * prayerManager.fontScale)
                 color: Theme.secondaryColor
                 text: qsTr("Please select a city first to calculate the Qibla direction.")
             }
@@ -286,7 +287,7 @@ Page {
                             ctx.beginPath()
                             ctx.arc(cx, cy, radius, 0, 2 * Math.PI)
                             ctx.lineWidth = 3.0
-                            ctx.strokeStyle = Theme.highlightColor
+                            ctx.strokeStyle = prayerManager.accentColor
                             ctx.stroke()
 
                             // Inner subtle ring
@@ -312,7 +313,7 @@ Page {
                                 ctx.moveTo(x1, y1)
                                 ctx.lineTo(x2, y2)
                                 ctx.lineWidth = isCardinal ? 3.0 : (isMajor ? 2.0 : 1.0)
-                                ctx.strokeStyle = isCardinal ? Theme.highlightColor : (isMajor ? Theme.primaryColor : Theme.rgba(Theme.primaryColor, 0.4))
+                                ctx.strokeStyle = isCardinal ? prayerManager.accentColor : (isMajor ? Theme.primaryColor : Theme.rgba(Theme.primaryColor, 0.4))
                                 ctx.stroke()
                             }
 
@@ -578,8 +579,8 @@ Page {
                             height: parent.height * 0.40
                             radius: 8
                             gradient: Gradient {
-                                GradientStop { position: 0.0; color: isAligned ? "#00ff88" : Theme.highlightColor }
-                                GradientStop { position: 1.0; color: Theme.rgba(Theme.highlightColor, 0.15) }
+                                GradientStop { position: 0.0; color: isAligned ? "#00ff88" : prayerManager.accentColor }
+                                GradientStop { position: 1.0; color: Theme.rgba(prayerManager.accentColor, 0.15) }
                             }
                         }
 
@@ -615,13 +616,15 @@ Page {
                                 anchors.centerIn: parent
                                 width: 44
                                 height: 44
-                                sourceSize.width: 44
-                                sourceSize.height: 44
+                                sourceSize.width: 176
+                                sourceSize.height: 176
+                                mipmap: true
+                                smooth: true
                                 fillMode: Image.PreserveAspectFit
-                                source: Qt.resolvedUrl("Images/ox16-app-kaaba-icon.png")
+                                source: Qt.resolvedUrl("Images/kaaba_hd.png")
                                 onStatusChanged: {
-                                    if (status === Image.Error && source != Qt.resolvedUrl("../Images/ox16-app-kaaba-icon.png")) {
-                                        source = Qt.resolvedUrl("../Images/ox16-app-kaaba-icon.png")
+                                    if (status === Image.Error && source != Qt.resolvedUrl("../Images/kaaba_hd.png")) {
+                                        source = Qt.resolvedUrl("../Images/kaaba_hd.png")
                                     }
                                 }
                             }
@@ -634,8 +637,8 @@ Page {
                         width: 68
                         height: 68
                         radius: 34
-                        color: isAligned ? "#00ff88" : Theme.highlightBackgroundColor
-                        border.color: isAligned ? "#00ff88" : Theme.highlightColor
+                        color: isAligned ? "#00ff88" : prayerManager.accentColor
+                        border.color: isAligned ? "#00ff88" : prayerManager.accentColor
                         border.width: 4.0
 
                         Rectangle {
@@ -643,7 +646,7 @@ Page {
                             width: 24
                             height: 24
                             radius: 12
-                            color: isAligned ? "#ffffff" : Theme.highlightColor
+                            color: isAligned ? "#ffffff" : prayerManager.accentColor
                         }
                     }
                 }
@@ -658,12 +661,12 @@ Page {
                     rotation: 45
                     color: {
                         if (qiblaMode === 0) {
-                            return isAligned ? "#00ff88" : Theme.highlightColor
+                            return isAligned ? "#00ff88" : prayerManager.accentColor
                         } else {
                             if (celestialReference === 1 || (celestialReference === 0 && prayerManager.isDaytime)) return "#ffc107"
                             if (celestialReference === 2 || (celestialReference === 0 && !prayerManager.isDaytime)) return "#80d8ff"
                             if (celestialReference === 3) return Theme.secondaryColor
-                            return Theme.highlightColor
+                            return prayerManager.accentColor
                         }
                     }
                 }
@@ -678,16 +681,16 @@ Page {
                 radius: Theme.paddingSmall
                 color: {
                     if (qiblaMode === 0) {
-                        return isAligned ? Theme.rgba("#00ff88", 0.2) : (hasSensor ? Theme.rgba(Theme.highlightColor, 0.1) : Theme.rgba(Theme.secondaryColor, 0.08))
+                        return isAligned ? Theme.rgba("#00ff88", 0.2) : (hasSensor ? Theme.rgba(prayerManager.accentColor, 0.1) : Theme.rgba(Theme.secondaryColor, 0.08))
                     } else {
-                        return Theme.rgba(Theme.highlightColor, 0.15)
+                        return Theme.rgba(prayerManager.accentColor, 0.15)
                     }
                 }
                 border.color: {
                     if (qiblaMode === 0) {
-                        return isAligned ? "#00ff88" : (hasSensor ? Theme.rgba(Theme.highlightColor, 0.3) : "transparent")
+                        return isAligned ? "#00ff88" : (hasSensor ? Theme.rgba(prayerManager.accentColor, 0.3) : "transparent")
                     } else {
-                        return Theme.rgba(Theme.highlightColor, 0.35)
+                        return Theme.rgba(prayerManager.accentColor, 0.35)
                     }
                 }
                 border.width: 1
@@ -717,11 +720,12 @@ Page {
                     }
 
                     Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - statusIcon.width - parent.spacing
                         wrapMode: Text.Wrap
                         horizontalAlignment: Text.AlignHCenter
-                        font.pixelSize: Theme.fontSizeSmall
+                        font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                         color: {
                             if (qiblaMode === 0) {
                                 return isAligned ? "#00ff88" : (hasSensor ? Theme.primaryColor : Theme.secondaryColor)
@@ -744,220 +748,214 @@ Page {
                 }
             }
 
-            // Legend bar for Qibla, Sun, Shadow, and Moon (2 balanced rows with large rich icons)
-            Column {
+            // Legend bar for Qibla, Moon, Sun, and Shadow (2x2 normally, 1-column at large text scale)
+            Grid {
+                id: qiblaLegendGrid
                 visible: prayerManager.hasCity
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: Theme.paddingMedium
+                width: Math.min(implicitWidth, parent.width - 2 * Theme.horizontalPageMargin)
+                columns: prayerManager.fontScale >= 1.2 ? 1 : 2
+                columnSpacing: Theme.paddingLarge
+                rowSpacing: Theme.paddingSmall
 
-                // Row 1: Qibla & Moon
+                // Qibla legend item
                 Row {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: Theme.paddingLarge
+                    spacing: Theme.paddingSmall
 
-                    // Qibla legend item
-                    Row {
-                        spacing: Theme.paddingSmall
+                    Item {
                         anchors.verticalCenter: parent.verticalCenter
+                        width: 30
+                        height: 30
 
-                        Item {
-                            anchors.verticalCenter: parent.verticalCenter
+                        Rectangle {
+                            anchors.centerIn: parent
                             width: 30
                             height: 30
-
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: 30
-                                height: 30
-                                radius: 15
-                                color: isAligned ? Theme.rgba("#00ff88", 0.25) : Theme.rgba("#f1c40f", 0.2)
-                                border.color: isAligned ? "#00ff88" : "#f1c40f"
-                                border.width: 1.5
-                            }
-
-                            Image {
-                                anchors.centerIn: parent
-                                width: 22
-                                height: 22
-                                sourceSize.width: 22
-                                sourceSize.height: 22
-                                fillMode: Image.PreserveAspectFit
-                                source: Qt.resolvedUrl("Images/ox16-app-kaaba-icon.png")
-                                onStatusChanged: {
-                                    if (status === Image.Error && source != Qt.resolvedUrl("../Images/ox16-app-kaaba-icon.png")) {
-                                        source = Qt.resolvedUrl("../Images/ox16-app-kaaba-icon.png")
-                                    }
-                                }
-                            }
+                            radius: 15
+                            color: isAligned ? Theme.rgba("#00ff88", 0.25) : Theme.rgba("#f1c40f", 0.2)
+                            border.color: isAligned ? "#00ff88" : "#f1c40f"
+                            border.width: 1.5
                         }
 
-                        Label {
-                            anchors.verticalCenter: parent.verticalCenter
-                            font.pixelSize: Theme.fontSizeSmall
-                            color: Theme.primaryColor
-                            text: qsTr("Qibla %1\u00B0").arg(formatDigits(Math.round(qiblaBearing).toString()))
+                        Image {
+                            anchors.centerIn: parent
+                            width: 22
+                            height: 22
+                            sourceSize.width: 88
+                            sourceSize.height: 88
+                            mipmap: true
+                            smooth: true
+                            fillMode: Image.PreserveAspectFit
+                            source: Qt.resolvedUrl("Images/kaaba_hd.png")
+                            onStatusChanged: {
+                                if (status === Image.Error && source != Qt.resolvedUrl("../Images/kaaba_hd.png")) {
+                                    source = Qt.resolvedUrl("../Images/kaaba_hd.png")
+                                }
+                            }
                         }
                     }
 
-                    // Moon legend item
-                    Row {
-                        spacing: Theme.paddingSmall
+                    Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                         anchors.verticalCenter: parent.verticalCenter
-
-                        Item {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 30
-                            height: 30
-                            opacity: (!prayerManager.isDaytime || prayerManager.isMoonVisible) ? 1.0 : 0.4
-
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: 30
-                                height: 30
-                                radius: 15
-                                color: Theme.rgba("#80d8ff", 0.2)
-                                border.color: Theme.rgba("#80d8ff", 0.7)
-                                border.width: 1.5
-                            }
-
-                            Canvas {
-                                id: miniMoonCanvas
-                                anchors.centerIn: parent
-                                width: 22
-                                height: 22
-                                renderTarget: Canvas.FramebufferObject
-
-                                readonly property real phase: prayerManager.moonPhase
-
-                                onPhaseChanged: requestPaint()
-                                Component.onCompleted: requestPaint()
-
-                                onPaint: {
-                                    var ctx = getContext("2d")
-                                    ctx.reset()
-                                    var cx = width / 2
-                                    var cy = height / 2
-                                    var r = width / 2 - 1.0
-                                    var p = phase
-
-                                    ctx.beginPath()
-                                    ctx.arc(cx, cy, r, 0, 2 * Math.PI)
-                                    ctx.fillStyle = "#142230"
-                                    ctx.fill()
-
-                                    if (p < 0.02 || p > 0.98) return
-
-                                    ctx.beginPath()
-                                    if (p <= 0.5) {
-                                        ctx.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2, false)
-                                        var cosTerm = Math.cos(2 * Math.PI * p)
-                                        for (var i = 0; i <= 12; i++) {
-                                            var a = (Math.PI / 2) - (i / 12) * Math.PI
-                                            ctx.lineTo(cx + r * Math.cos(a) * cosTerm, cy + r * Math.sin(a))
-                                        }
-                                    } else {
-                                        ctx.arc(cx, cy, r, Math.PI / 2, 3 * Math.PI / 2, false)
-                                        var cosTerm = -Math.cos(2 * Math.PI * p)
-                                        for (var i = 0; i <= 12; i++) {
-                                            var a = (-Math.PI / 2) + (i / 12) * Math.PI
-                                            ctx.lineTo(cx + r * Math.cos(a) * cosTerm, cy + r * Math.sin(a))
-                                        }
-                                    }
-                                    ctx.closePath()
-                                    ctx.fillStyle = "#e0f7fa"
-                                    ctx.fill()
-                                }
-                            }
-                        }
-
-                        Label {
-                            anchors.verticalCenter: parent.verticalCenter
-                            font.pixelSize: Theme.fontSizeSmall
-                            color: (!prayerManager.isDaytime || prayerManager.isMoonVisible) ? Theme.primaryColor : Theme.secondaryColor
-                            text: qsTr("Moon %1\u00B0 (%2%)").arg(formatDigits(Math.round(prayerManager.moonBearing).toString())).arg(formatDigits(Math.round(prayerManager.moonIllumination * 100).toString()))
-                        }
+                        font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                        color: Theme.primaryColor
+                        text: qsTr("Qibla %1\u00B0").arg(formatDigits(Math.round(qiblaBearing).toString()))
                     }
                 }
 
-                // Row 2: Sun & Shadow
+                // Moon legend item
                 Row {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: Theme.paddingLarge
+                    spacing: Theme.paddingSmall
 
-                    // Sun legend item
-                    Row {
-                        spacing: Theme.paddingSmall
+                    Item {
                         anchors.verticalCenter: parent.verticalCenter
+                        width: 30
+                        height: 30
+                        opacity: (!prayerManager.isDaytime || prayerManager.isMoonVisible) ? 1.0 : 0.4
 
-                        Item {
-                            anchors.verticalCenter: parent.verticalCenter
+                        Rectangle {
+                            anchors.centerIn: parent
                             width: 30
                             height: 30
-                            opacity: prayerManager.isDaytime ? 1.0 : 0.4
-
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: 30
-                                height: 30
-                                radius: 15
-                                color: Theme.rgba("#ffd700", 0.25)
-                            }
-
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: 20
-                                height: 20
-                                radius: 10
-                                color: "#ffb300"
-                                border.color: "#fff9c4"
-                                border.width: 1.5
-                            }
+                            radius: 15
+                            color: Theme.rgba("#80d8ff", 0.2)
+                            border.color: Theme.rgba("#80d8ff", 0.7)
+                            border.width: 1.5
                         }
 
-                        Label {
-                            anchors.verticalCenter: parent.verticalCenter
-                            font.pixelSize: Theme.fontSizeSmall
-                            color: prayerManager.isDaytime ? Theme.primaryColor : Theme.secondaryColor
-                            text: qsTr("Sun %1\u00B0").arg(formatDigits(Math.round(prayerManager.sunBearing).toString()))
+                        Canvas {
+                            id: miniMoonCanvas
+                            anchors.centerIn: parent
+                            width: 22
+                            height: 22
+                            renderTarget: Canvas.FramebufferObject
+
+                            readonly property real phase: prayerManager.moonPhase
+
+                            onPhaseChanged: requestPaint()
+                            Component.onCompleted: requestPaint()
+
+                            onPaint: {
+                                var ctx = getContext("2d")
+                                ctx.reset()
+                                var cx = width / 2
+                                var cy = height / 2
+                                var r = width / 2 - 1.0
+                                var p = phase
+
+                                ctx.beginPath()
+                                ctx.arc(cx, cy, r, 0, 2 * Math.PI)
+                                ctx.fillStyle = "#142230"
+                                ctx.fill()
+
+                                if (p < 0.02 || p > 0.98) return
+
+                                ctx.beginPath()
+                                if (p <= 0.5) {
+                                    ctx.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2, false)
+                                    var cosTerm = Math.cos(2 * Math.PI * p)
+                                    for (var i = 0; i <= 12; i++) {
+                                        var a = (Math.PI / 2) - (i / 12) * Math.PI
+                                        ctx.lineTo(cx + r * Math.cos(a) * cosTerm, cy + r * Math.sin(a))
+                                    }
+                                } else {
+                                    ctx.arc(cx, cy, r, Math.PI / 2, 3 * Math.PI / 2, false)
+                                    var cosTerm = -Math.cos(2 * Math.PI * p)
+                                    for (var i = 0; i <= 12; i++) {
+                                        var a = (-Math.PI / 2) + (i / 12) * Math.PI
+                                        ctx.lineTo(cx + r * Math.cos(a) * cosTerm, cy + r * Math.sin(a))
+                                    }
+                                }
+                                ctx.closePath()
+                                ctx.fillStyle = "#e0f7fa"
+                                ctx.fill()
+                            }
                         }
                     }
 
-                    // Shadow legend item (visible during daytime)
-                    Row {
-                        visible: prayerManager.isDaytime
-                        spacing: Theme.paddingSmall
+                    Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                         anchors.verticalCenter: parent.verticalCenter
+                        font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                        color: (!prayerManager.isDaytime || prayerManager.isMoonVisible) ? Theme.primaryColor : Theme.secondaryColor
+                        text: qsTr("Moon %1\u00B0 (%2%)").arg(formatDigits(Math.round(prayerManager.moonBearing).toString())).arg(formatDigits(Math.round(prayerManager.moonIllumination * 100).toString()))
+                    }
+                }
 
-                        Item {
-                            anchors.verticalCenter: parent.verticalCenter
+                // Sun legend item
+                Row {
+                    spacing: Theme.paddingSmall
+
+                    Item {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 30
+                        height: 30
+                        opacity: prayerManager.isDaytime ? 1.0 : 0.4
+
+                        Rectangle {
+                            anchors.centerIn: parent
                             width: 30
                             height: 30
-
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: 26
-                                height: 26
-                                radius: 13
-                                color: Theme.rgba("#000000", 0.4)
-                                border.color: Theme.rgba(Theme.primaryColor, 0.3)
-                                border.width: 1.5
-                            }
-
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: 10
-                                height: 10
-                                radius: 5
-                                color: Theme.rgba(Theme.primaryColor, 0.85)
-                            }
+                            radius: 15
+                            color: Theme.rgba("#ffd700", 0.25)
                         }
 
-                        Label {
-                            anchors.verticalCenter: parent.verticalCenter
-                            font.pixelSize: Theme.fontSizeSmall
-                            color: Theme.secondaryColor
-                            text: qsTr("Shadow %1\u00B0").arg(formatDigits(Math.round(prayerManager.shadowBearing).toString()))
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 20
+                            height: 20
+                            radius: 10
+                            color: "#ffb300"
+                            border.color: "#fff9c4"
+                            border.width: 1.5
                         }
+                    }
+
+                    Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                        anchors.verticalCenter: parent.verticalCenter
+                        font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                        color: prayerManager.isDaytime ? Theme.primaryColor : Theme.secondaryColor
+                        text: qsTr("Sun %1\u00B0").arg(formatDigits(Math.round(prayerManager.sunBearing).toString()))
+                    }
+                }
+
+                // Shadow legend item (visible during daytime)
+                Row {
+                    visible: prayerManager.isDaytime
+                    spacing: Theme.paddingSmall
+
+                    Item {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 30
+                        height: 30
+
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 26
+                            height: 26
+                            radius: 13
+                            color: Theme.rgba("#000000", 0.4)
+                            border.color: Theme.rgba(Theme.primaryColor, 0.3)
+                            border.width: 1.5
+                        }
+
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 10
+                            height: 10
+                            radius: 5
+                            color: Theme.rgba(Theme.primaryColor, 0.85)
+                        }
+                    }
+
+                    Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                        anchors.verticalCenter: parent.verticalCenter
+                        font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                        color: Theme.secondaryColor
+                        text: qsTr("Shadow %1\u00B0").arg(formatDigits(Math.round(prayerManager.shadowBearing).toString()))
                     }
                 }
             }
@@ -969,8 +967,8 @@ Page {
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 height: celestialGuideCol.height + Theme.paddingMedium * 2
                 radius: Theme.paddingSmall
-                color: Theme.rgba(Theme.highlightBackgroundColor, 0.15)
-                border.color: Theme.rgba(Theme.highlightColor, 0.3)
+                color: Theme.rgba(prayerManager.accentColor, 0.15)
+                border.color: Theme.rgba(prayerManager.accentColor, 0.3)
                 border.width: 1
 
                 Column {
@@ -995,20 +993,22 @@ Page {
                         }
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - celestialHeaderIcon.width - parent.spacing
                             text: qsTr("Celestial Navigation (No Magnetic Jitter)")
-                            font.pixelSize: Theme.fontSizeSmall
-                            color: Theme.highlightColor
+                            font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                            color: prayerManager.accentColor
                             font.bold: true
                             wrapMode: Text.Wrap
                         }
                     }
 
                     Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                         width: parent.width
                         wrapMode: Text.Wrap
-                        font.pixelSize: Theme.fontSizeSmall
+                        font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                         color: Theme.primaryColor
                         text: {
                             if (celestialReference === 4) {
@@ -1022,9 +1022,10 @@ Page {
                     }
 
                     Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                         width: parent.width
                         wrapMode: Text.Wrap
-                        font.pixelSize: Theme.fontSizeExtraSmall
+                        font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                         color: Theme.secondaryColor
                         text: qsTr("Completely immune to indoor iron, steel, and electronic magnetic interference.")
                     }
@@ -1038,8 +1039,8 @@ Page {
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 height: figure8Col.height + Theme.paddingMedium * 2
                 radius: Theme.paddingSmall
-                color: Theme.rgba(Theme.highlightBackgroundColor, 0.15)
-                border.color: Theme.rgba(Theme.highlightColor, 0.25)
+                color: Theme.rgba(prayerManager.accentColor, 0.15)
+                border.color: Theme.rgba(prayerManager.accentColor, 0.25)
                 border.width: 1
 
                 Column {
@@ -1050,7 +1051,7 @@ Page {
                         top: parent.top
                         margins: Theme.paddingMedium
                     }
-                    spacing: Theme.paddingSmall / 2
+                    spacing: Theme.paddingSmall
 
                     Row {
                         id: accuracyRow
@@ -1064,11 +1065,12 @@ Page {
                         }
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - syncIcon.width - parent.spacing
                             text: qsTr("Compass Accuracy: %1").arg(calibrationLevelText)
-                            font.pixelSize: Theme.fontSizeSmall
-                            color: calibrationLevel >= 0.7 ? "#00ff88" : (calibrationLevel >= 0.3 ? Theme.highlightColor : "#f39c12")
+                            font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                            color: calibrationLevel >= 0.7 ? "#00ff88" : (calibrationLevel >= 0.3 ? prayerManager.accentColor : "#f39c12")
                             font.bold: true
                             wrapMode: Text.Wrap
                         }
@@ -1089,14 +1091,15 @@ Page {
                             width: parent.width * Math.max(0.05, Math.min(1.0, calibrationLevel))
                             height: parent.height
                             radius: 2
-                            color: calibrationLevel >= 0.7 ? "#00ff88" : (calibrationLevel >= 0.3 ? Theme.highlightColor : "#f39c12")
+                            color: calibrationLevel >= 0.7 ? "#00ff88" : (calibrationLevel >= 0.3 ? prayerManager.accentColor : "#f39c12")
                         }
                     }
 
                     Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                         width: parent.width
                         wrapMode: Text.Wrap
-                        font.pixelSize: Theme.fontSizeExtraSmall
+                        font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                         color: Theme.secondaryColor
                         text: qsTr("Rotate and wave your device in a figure-8 motion (\u221E) away from magnetic objects to calibrate the compass sensor.")
                     }
@@ -1150,7 +1153,7 @@ Page {
             DetailItem {
                 visible: prayerManager.hasCity
                 label: qsTr("Distance to Kaaba")
-                value: formatDigits(Math.round(qiblaDistance).toLocaleString()) + " km (" + formatDigits(Math.round(qiblaDistance * 0.621371).toLocaleString()) + " mi)"
+                value: formatDigits(Math.round(qiblaDistance).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",")) + " km (" + formatDigits(Math.round(qiblaDistance * 0.621371).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",")) + " mi)"
             }
 
             DetailItem {
@@ -1180,7 +1183,7 @@ Page {
             DetailItem {
                 visible: prayerManager.hasCity
                 label: qsTr("Sun Direction")
-                value: formatDigits(Math.round(prayerManager.sunBearing) + "\u00B0 (" + prayerManager.sunCompassDirection + ") \u2022 ") + (prayerManager.isDaytime ? qsTr("Day, Alt: %1\u00B0").arg((prayerManager.sunAltitude >= 0 ? "+" : "") + formatDigits(prayerManager.sunAltitude.toFixed(1))) : qsTr("Below horizon (%1\u00B0)").arg(formatDigits(prayerManager.sunAltitude.toFixed(1))))
+                value: formatDigits(Math.round(prayerManager.sunBearing) + "\u00B0 (" + prayerManager.sunCompassDirection + ") \u2022 ") + (prayerManager.isDaytime ? (qsTr("Day, Alt: %1\u00B0").arg("\u200E" + (prayerManager.sunAltitude >= 0 ? "+" : "") + formatDigits(prayerManager.sunAltitude.toFixed(1))) + "\u200E") : qsTr("Below horizon (%1\u00B0)").arg("\u200E" + formatDigits(prayerManager.sunAltitude.toFixed(1))))
             }
 
             DetailItem {
@@ -1192,7 +1195,7 @@ Page {
             DetailItem {
                 visible: prayerManager.hasCity
                 label: qsTr("Moon Direction")
-                value: formatDigits(Math.round(prayerManager.moonBearing) + "\u00B0 (" + prayerManager.moonCompassDirection + ") \u2022 ") + (prayerManager.isMoonVisible ? qsTr("Visible, Alt: %1\u00B0").arg((prayerManager.moonAltitude >= 0 ? "+" : "") + formatDigits(prayerManager.moonAltitude.toFixed(1))) : qsTr("Below horizon (%1\u00B0)").arg(formatDigits(prayerManager.moonAltitude.toFixed(1))))
+                value: formatDigits(Math.round(prayerManager.moonBearing) + "\u00B0 (" + prayerManager.moonCompassDirection + ") \u2022 ") + (prayerManager.isMoonVisible ? (qsTr("Visible, Alt: %1\u00B0").arg("\u200E" + (prayerManager.moonAltitude >= 0 ? "+" : "") + formatDigits(prayerManager.moonAltitude.toFixed(1))) + "\u200E") : qsTr("Below horizon (%1\u00B0)").arg("\u200E" + formatDigits(prayerManager.moonAltitude.toFixed(1))))
             }
 
             DetailItem {

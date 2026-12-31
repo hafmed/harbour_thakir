@@ -25,7 +25,8 @@ public:
     explicit Geocoder(QObject *parent = nullptr);
 
     Q_INVOKABLE bool isOnline() const;
-    Q_INVOKABLE void search(const QString &cityName);
+    Q_INVOKABLE bool checkOnlineStatus();
+    Q_INVOKABLE void search(const QString &cityName, const QString &lang = QString());
 
     // Resolves a tapped map coordinate to the same kind of result
     // list search() produces (so QML can treat them identically) -
@@ -38,8 +39,17 @@ signals:
     void onlineStateChanged(bool isOnline);
 
 private:
+    void fetchOpenMeteo(const QString &cityName, const QString &lang,
+                        const QStringList &pendingVariants = QStringList(),
+                        bool triedEnglishFallback = false);
+    void processOpenMeteoData(const QByteArray &data, const QString &queryUsed,
+                              const QString &lang, const QStringList &pendingVariants,
+                              bool triedEnglishFallback);
+    void fallbackNominatimSearch(const QString &query, const QString &lang);
+
     QNetworkAccessManager m_nam;
     QNetworkConfigurationManager m_ncm;
+    bool m_lastOnline = true;
 };
 
 #endif // GEOCODER_H

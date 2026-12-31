@@ -129,10 +129,11 @@ Page {
             SectionHeader { text: qsTr("Athan activation") }
 
             Label {
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                 color: Theme.secondaryColor
                 text: qsTr("Enable or disable athan playback and reminders for each prayer.")
             }
@@ -152,10 +153,11 @@ Page {
             SectionHeader { text: qsTr("Athan sounds") }
 
             Label {
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                 color: Theme.secondaryColor
                 visible: soundsModel.length === 0
                 text: qsTr("No sound files found under /usr/share/harbour-thakir/sounds/. Add .ogg files there and reinstall to choose between them here.")
@@ -203,10 +205,11 @@ Page {
             SectionHeader { text: qsTr("Pre-alert") }
 
             Label {
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                 color: Theme.secondaryColor
                 text: qsTr("Play a short beep some minutes before each prayer, as a heads up.")
             }
@@ -241,10 +244,11 @@ Page {
             SectionHeader { text: qsTr("Morning and evening Athkar") }
 
             Label {
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                 color: Theme.secondaryColor
                 text: qsTr("Listen to Athkar audio clips before Chourouq and Maghreb.")
             }
@@ -332,10 +336,11 @@ Page {
             SectionHeader { text: qsTr("Respect phone's Silent mode") }
 
             Label {
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                 color: Theme.secondaryColor
                 text: qsTr("When on, the athan and pre-alert beep are skipped (not forced) while the phone is already in Silent mode - whether you set that yourself or this app's own “Silent mode during prayer” feature is currently holding it.")
             }
@@ -350,10 +355,11 @@ Page {
             SectionHeader { text: qsTr("Power button") }
 
             Label {
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                 color: Theme.secondaryColor
                 text: qsTr("When on, pressing the phone’s hardware power button while the athan is playing will immediately silence and stop it.")
             }
@@ -368,10 +374,11 @@ Page {
             SectionHeader { text: qsTr("Volume buttons") }
 
             Label {
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                 color: Theme.secondaryColor
                 text: qsTr("When on, pressing the volume up or volume down button while the athan is playing will immediately silence and stop it without changing the phone’s volume.")
             }
@@ -386,10 +393,11 @@ Page {
             SectionHeader { text: qsTr("Turn phone upside down") }
 
             Label {
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                 color: Theme.secondaryColor
                 text: qsTr("When on, turning the phone upside down or face down while the athan is playing will immediately silence and stop it.")
             }
@@ -404,10 +412,11 @@ Page {
             SectionHeader { text: qsTr("Athan notification") }
 
             Label {
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                 color: Theme.secondaryColor
                 text: qsTr("When on, displays a system notification with a Stop button when the athan is playing, allowing you to silence the athan from the notification banner or lock screen.")
             }
@@ -422,10 +431,11 @@ Page {
             SectionHeader { text: qsTr("Screen") }
 
             Label {
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                 color: Theme.secondaryColor
                 text: qsTr("When turned off, the phone screen remains completely off during athan or athkar playback to conserve battery and avoid turning the display on.")
             }
@@ -440,10 +450,11 @@ Page {
             SectionHeader { text: qsTr("Events View") }
 
             Label {
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                 color: Theme.secondaryColor
                 text: qsTr("When on, displays a status notification with the next prayer, remaining time, and prayer times on the Events View screen (left of the home/lock screen).")
             }
@@ -458,10 +469,11 @@ Page {
             SectionHeader { text: qsTr("About the background playback") }
 
             Label {
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                 color: Theme.secondaryColor
                 text: qsTr("Athan playback runs via a periodic system timer (every minute, using WakeSystem to wake the device from suspend) that checks these settings directly - it doesn't need this app's window to stay open. It needs a one-time enable step after installing; see the project README.")
             }

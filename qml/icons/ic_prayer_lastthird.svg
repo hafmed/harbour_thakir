@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="#FFD56B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Crescent moon for deep night prayer (Tahajjud) -->
+  <path d="M34 14 C22 16 14 26 14 38 C14 50 24 58 34 56 C26 51 22 42 24 33 C26 24 33 17 41 15 Z" fill="#FFD56B" fill-opacity="0.3" />
+  <!-- Radiant prayer stars -->
+  <path d="M44 24 L45 27 L48 28 L45 29 L44 32 L43 29 L40 28 L43 27 Z" fill="#FFD56B" stroke-width="1" />
+  <path d="M50 38 L51 40 L53 41 L51 42 L50 44 L49 42 L47 41 L49 40 Z" fill="#FFD56B" stroke-width="1" />
+  <circle cx="38" cy="46" r="1.5" fill="#FFD56B" stroke="none" />
+</svg>

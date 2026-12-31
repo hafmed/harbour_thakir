@@ -1,6 +1,6 @@
 Name:       harbour-thakir
 Summary:    Athan (call to prayer) times for any city
-Version:    3.5.9
+Version:    3.7.1
 Release:    1
 License:    LICENSE
 URL:        https://example.com/harbour-thakir

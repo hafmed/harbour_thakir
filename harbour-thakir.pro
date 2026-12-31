@@ -48,6 +48,7 @@ OTHER_FILES += \
     dbus/*.service \
     sounds/Athkar/*.ogg \
     sounds/Athkar/*.mp3 \
+    sounds/Forty_Nawawi/*.ogg \
     qml/pages/Images/*.png \
     qml/Images/*.png \
     qml/pages/Images/*.jpg \
@@ -59,6 +60,7 @@ OTHER_FILES += \
 DISTFILES += \
     sounds/Athkar/*.ogg \
     sounds/Athkar/*.mp3 \
+    sounds/Forty_Nawawi/*.ogg \
     qml/harbour-thakir.qml \
     qml/pages/MainPage.qml \
     qml/pages/Athkar.qml \
@@ -82,6 +84,10 @@ DISTFILES += \
     qml/pages/QuranTafsirPage.qml \
     qml/pages/QuranSearchStatsPage.qml \
     qml/pages/QuranListeningStatsPage.qml \
+    qml/pages/QuranWirdPage.qml \
+    qml/pages/FortyNawawiPage.qml \
+    qml/pages/ReciterPickerDialog.qml \
+    qml/pages/SurahPickerDialog.qml \
     qml/pages/TextModeDisclaimerDialog.qml \
     qml/pages/Images/*.png \
     qml/Images/*.png \
@@ -103,11 +109,15 @@ athkarsounds.files = $$files($$PWD/sounds/Athkar/*.ogg) $$files($$PWD/sounds/Ath
 athkarsounds.path = /usr/share/harbour-thakir/sounds/Athkar
 INSTALLS += athkarsounds
 
+nawawisounds.files = $$files($$PWD/sounds/Forty_Nawawi/*.ogg)
+nawawisounds.path = /usr/share/harbour-thakir/sounds/Forty_Nawawi
+INSTALLS += nawawisounds
+
 files.files = files/*
 files.path = /usr/share/harbour-thakir/files
 INSTALLS += files
 
-data.files = data/quran.db data/audio_fixes
+data.files = data/quran.db data/model40Hadith.xml data/audio_fixes
 data.path = /usr/share/harbour-thakir/data
 INSTALLS += data
 

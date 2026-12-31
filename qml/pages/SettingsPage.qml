@@ -46,7 +46,7 @@ Page {
                     pageUrl: "TimeAdjustmentsPage.qml"
                 }
                 ListElement {
-                    title: QT_TR_NOOP("Appearance & Background")
+                    title: QT_TR_NOOP("Appearance & Theme Color")
                     iconSource: "image://theme/icon-m-image"
                     fallbackIcon: ""
                     pageUrl: "AppearancePage.qml"
@@ -65,9 +65,10 @@ Page {
                 delegate: BackgroundItem {
                     id: menuItem
                     width: parent.width
-                    height: Theme.itemSizeMedium
+                    height: Math.max(Theme.itemSizeMedium, menuRow.implicitHeight + Theme.paddingMedium * 2)
 
                     Row {
+                        id: menuRow
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.left: parent.left
                         anchors.right: parent.right
@@ -81,7 +82,7 @@ Page {
                             anchors.verticalCenter: parent.verticalCenter
                             source: model.iconSource
                             highlighted: menuItem.highlighted
-                            color: menuItem.highlighted ? Theme.highlightColor : Theme.primaryColor
+                            color: menuItem.highlighted ? prayerManager.accentColor : Theme.primaryColor
                             onStatusChanged: {
                                 if (status === Image.Error && model.fallbackIcon) {
                                     source = model.fallbackIcon
@@ -90,12 +91,29 @@ Page {
                         }
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                            width: Math.max(0, parent.width - menuIcon.width - parent.spacing - (colorDot.visible ? (colorDot.width + parent.spacing) : 0))
                             anchors.verticalCenter: parent.verticalCenter
-                            text: (prayerManager.isArabicLanguage && model.title === "Appearance & Background")
-                                  ? "المظهر والخلفية"
+                            text: (prayerManager.isArabicLanguage && (model.title === "Appearance & Background" || model.title === "Appearance & Theme Color"))
+                                  ? "المظهر ولون السمة"
                                   : qsTr(model.title)
-                            color: menuItem.highlighted ? Theme.highlightColor : Theme.primaryColor
-                            font.pixelSize: Theme.fontSizeMedium
+                            color: menuItem.highlighted ? prayerManager.accentColor : Theme.primaryColor
+                            font.pixelSize: Math.round(Theme.fontSizeMedium * prayerManager.fontScale)
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 2
+                            horizontalAlignment: prayerManager.isArabicLanguage ? Text.AlignRight : Text.AlignLeft
+                        }
+
+                        Rectangle {
+                            id: colorDot
+                            visible: model.pageUrl === "AppearancePage.qml"
+                            width: 18
+                            height: 18
+                            radius: 9
+                            color: prayerManager.accentColor
+                            border.color: Theme.rgba(Theme.primaryColor, 0.4)
+                            border.width: 1
+                            anchors.verticalCenter: parent.verticalCenter
                         }
                     }
 

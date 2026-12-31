@@ -57,20 +57,22 @@ ApplicationWindow {
                     spacing: Theme.paddingLarge
 
                     Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
                         text: (playback.prayer === "morning_athkar" || playback.prayer === "evening_athkar")
                               ? qsTr("Athkar")
                               : qsTr("Athan")
-                        font.pixelSize: Theme.fontSizeExtraLarge
-                        color: Theme.highlightColor
+                        font.pixelSize: Math.round(Theme.fontSizeExtraLarge * prayerManager.fontScale)
+                        color: prayerManager.accentColor
                     }
 
                     Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
                         text: prayerDisplayName(playback.prayer)
-                        font.pixelSize: Theme.fontSizeLarge
+                        font.pixelSize: Math.round(Theme.fontSizeLarge * prayerManager.fontScale)
                     }
 
                     Button {

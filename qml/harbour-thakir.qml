@@ -9,6 +9,29 @@ ApplicationWindow {
     cover: Component { CoverPage {} }
     allowedOrientations: Orientation.All
 
+    // App-level appearance overrides (Sailfish Silica Theme properties are read-only)
+    property color appAccentColor: prayerManager.accentColor
+    property real appFontScale: prayerManager.fontScale
+    property string appArabicFontKey: prayerManager.arabicFont
+    property string appArabicFontFamily: prayerManager.arabicFontFamily
+
+    FontLoader { id: flCairo; source: Qt.resolvedUrl("fonts/Cairo-Regular.ttf") }
+    FontLoader { id: flTajawal; source: Qt.resolvedUrl("fonts/Tajawal-Regular.ttf") }
+    FontLoader { id: flIbmPlex; source: Qt.resolvedUrl("fonts/IBMPlexSansArabic-Regular.ttf") }
+    FontLoader { id: flReadex; source: Qt.resolvedUrl("fonts/ReadexPro-Regular.ttf") }
+    FontLoader { id: flNotoSans; source: Qt.resolvedUrl("fonts/NotoSansArabic-Regular.ttf") }
+    FontLoader { id: flAmiri; source: Qt.resolvedUrl("fonts/Amiri-Regular.ttf") }
+    FontLoader { id: flNotoNaskh; source: Qt.resolvedUrl("fonts/NotoNaskhArabic-Regular.ttf") }
+    FontLoader { id: flScheherazade; source: Qt.resolvedUrl("fonts/ScheherazadeNew-Regular.ttf") }
+
+    function resolveFontFamily(key) {
+        return prayerManager.arabicFontFamily
+    }
+
+    function applyArabicFont(key) {
+        root.appArabicFontKey = key || "cairo"
+    }
+
     Timer {
         id: languageRefreshTimer
         interval: 50
@@ -42,6 +65,12 @@ ApplicationWindow {
                     pageToRestore = Qt.resolvedUrl("pages/CitySearchPage.qml")
                 } else if (objName === "cityMapPage") {
                     pageToRestore = Qt.resolvedUrl("pages/CityMapPage.qml")
+                } else if (objName === "quranWirdPage") {
+                    pageToRestore = Qt.resolvedUrl("pages/QuranWirdPage.qml")
+                } else if (objName === "fortyNawawiPage") {
+                    pageToRestore = Qt.resolvedUrl("pages/FortyNawawiPage.qml")
+                } else if (objName === "appearancePage") {
+                    pageToRestore = Qt.resolvedUrl("pages/AppearancePage.qml")
                 }
             }
 

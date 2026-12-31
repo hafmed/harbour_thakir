@@ -8,10 +8,6 @@
         <translation>À propos</translation>
     </message>
     <message>
-        <source>Thakir Athan</source>
-        <translation>Thakir Athan</translation>
-    </message>
-    <message>
         <source>Application information</source>
         <translation>Informations sur l&apos;application</translation>
     </message>
@@ -44,10 +40,6 @@
         <translation>Date</translation>
     </message>
     <message>
-        <source>Islamic prayer times, athan reminders and Holy Quran for Sailfish OS</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Quran Pages &amp; Mushaf Sources</source>
         <translation type="unfinished"></translation>
     </message>
@@ -61,6 +53,10 @@
     </message>
     <message>
         <source>Tafsir, Translations &amp; Calculations</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Islamic prayer times, athan reminders, Holy Quran, Athkar &amp; Forty Nawawi for Sailfish OS</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -266,10 +262,6 @@
 <context>
     <name>AppearancePage</name>
     <message>
-        <source>Appearance &amp; Background</source>
-        <translation>Apparence et arrière-plan</translation>
-    </message>
-    <message>
         <source>None (Default Ambiance)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -410,23 +402,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Custom vector tailored to home layout: top Moorish arch with lantern, framing side minarets, subtle central girih, and bottom mosque dome</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Mosque Carpet Emerald (SVG)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Vector inspired by mosque prayer carpet: ivory cartouche row bands, ruby-centered floral medallions, and layout-aligned borders</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Great Mosque of Algiers (Photo HD)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Djamaa el Djazaïr with its iconic soaring minaret and grand dome overlooking the Bay of Algiers (Default for Algeria)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -447,6 +427,138 @@
     </message>
     <message>
         <source>disabled</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Appearance &amp; Theme Color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Theme &amp; Accent Color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose your favorite bright accent color for the app interface, active prayer cards, and progress bar:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Azure Blue</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bright azure blue</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Islamic Emerald</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sacred bright green</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Persian Turquoise</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Luminous jewel cyan</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Minaret Gold</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Default • Radiant golden amber</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sunset Amber</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Twilight coral amber</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Royal Amethyst</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Luxurious spiritual violet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Luminous Mint</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Crisp refreshing mint</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ruby Rose</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Vibrant bright blossom</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Text Size (Low Vision)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Increase the interface text size for easier reading and low-vision accessibility:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Large</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>X-Large</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Max</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Interface Text Size</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Preview: Next Prayer • Fajr</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This is how text appears across menus, prayer times, and settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Custom vector tailored to home layout with arches and minarets</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Vector inspired by mosque prayer carpet with elegant motifs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Iconic soaring minaret and grand dome overlooking the Bay of Algiers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Arabic Font (Modern &amp; Classical)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose the font for app UI, Athkar, and Hadith (Mushaf text stays in its authentic Uthmani script).</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -579,6 +691,10 @@
         <source>Clip %1 of %2</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Forty Nawawi (42 Hadiths)</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>CityMapPage</name>
@@ -626,6 +742,46 @@
         <source>Could not identify that location: </source>
         <translation>Impossible d&apos;identifier cet endroit : </translation>
     </message>
+    <message>
+        <source>Internet Connection Required</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Map tiles and city location lookup require an active internet connection. Please enable Wi-Fi or mobile data.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Check connection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Current GPS location found. Tap “Use this location” to confirm.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Location services are disabled. Please enable GPS.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Location permission was denied.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>GPS search timed out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>GPS location failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Acquiring GPS location…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>My GPS Location</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>CitySearchPage</name>
@@ -638,14 +794,6 @@
         <translation>Choisir sur la carte à la place</translation>
     </message>
     <message>
-        <source>Any city in the world</source>
-        <translation>Toutes les villes du monde</translation>
-    </message>
-    <message>
-        <source>Searching…</source>
-        <translation>Recherche en cours…</translation>
-    </message>
-    <message>
         <source>Network access is disabled. Please connect to the internet to search for a city.</source>
         <translation>L&apos;accès au réseau est désactivé. Veuillez vous connecter à Internet pour rechercher une ville.</translation>
     </message>
@@ -654,12 +802,56 @@
         <translation>L&apos;accès au réseau est désactivé. Veuillez vous connecter à Internet pour effectuer une recherche.</translation>
     </message>
     <message>
-        <source>No matches. Try a different spelling.</source>
-        <translation>Aucun résultat. Essayez une autre orthographe.</translation>
-    </message>
-    <message>
         <source>Search failed: </source>
         <translation>Échec de la recherche : </translation>
+    </message>
+    <message>
+        <source>Searching for city…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No matches found. Try a different spelling or check your connection.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Network error</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Type full city name...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Location saved successfully</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Location services are disabled. Please enable GPS.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Location permission was denied.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>GPS search timed out. Please try outdoors.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>GPS location failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Acquiring GPS location…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Use current GPS location</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -692,14 +884,6 @@
         <translation>Aucun favori enregistré</translation>
     </message>
     <message>
-        <source>Pull down to save your current city and settings as a favorite</source>
-        <translation>Glissez vers le bas pour enregistrer votre ville et vos paramètres actuels comme favori</translation>
-    </message>
-    <message>
-        <source>First select a city, then pull down to save it as a favorite</source>
-        <translation>Sélectionnez d&apos;abord une ville, puis glissez vers le bas pour l&apos;enregistrer comme favori</translation>
-    </message>
-    <message>
         <source>Set as active</source>
         <translation>Définir comme actif</translation>
     </message>
@@ -714,6 +898,53 @@
     <message>
         <source>Delete</source>
         <translation>Supprimer</translation>
+    </message>
+    <message>
+        <source>Save your current city and settings as a quick favorite.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>First select a city, then save it as a favorite.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>FortyNawawiPage</name>
+    <message>
+        <source>Forty Nawawi</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 Prophetic Hadiths with Explanation &amp; Audio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Search Forty Nawawi...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Listen to Hadith</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hadith Text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Explanation &amp; Benefits</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Audio file unavailable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unable to play audio file</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -1048,6 +1279,38 @@
         <source>Enabled (+1 hour)</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Location saved: </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Location services are disabled. Please turn on GPS.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Location permission was denied.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>GPS search timed out. Please try outdoors.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>GPS location failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Locate via GPS</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Acquiring GPS location…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open location settings</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>MainPage</name>
@@ -1064,8 +1327,8 @@
         <translation>Horaires de prière pour : %1</translation>
     </message>
     <message>
-        <source>No city selected yet. Pull down and choose “Change city” to search any city in the world.</source>
-        <translation>Aucune ville sélectionnée. Glissez vers le bas et choisissez « Changer de ville » pour rechercher une ville dans le monde.</translation>
+        <source>No city selected yet. An internet connection must be enabled to search for a city.</source>
+        <translation>Aucune ville sélectionnée. La connexion Internet doit être activée pour rechercher une ville.</translation>
     </message>
     <message>
         <source>Layout: %1</source>
@@ -1273,6 +1536,14 @@
     </message>
     <message>
         <source>Holy Quran</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Daily Quran Wird (Khatmah)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Forty Nawawi</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1760,19 +2031,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Reciter:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Download Full Quran Audio</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Or download specific Surah:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Surah:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1891,6 +2154,10 @@
         <source>Enable Vector Tajweed for Hafs</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Current Reciter:</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QuranIndexPage</name>
@@ -1924,10 +2191,6 @@
     </message>
     <message>
         <source>Resume Last Read</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Search Quran verses...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1997,18 +2260,6 @@ Long press any ayah in the reader to bookmark it.</source>
     </message>
     <message>
         <source>Partial match / substring...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Enter Arabic root (e.g. كتب, رحم)...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Search phrase or multiple words...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Search in translation text...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2108,10 +2359,6 @@ Long press any ayah in the reader to bookmark it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Word &amp; affixes search (e.g. Rabb, Kitaab)...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Exact literal search...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2177,6 +2424,54 @@ Long press any ayah in the reader to bookmark it.</source>
     </message>
     <message>
         <source>Search Results (%1 verses) • [%2]</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Warsh &apos;an Nafi&apos;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hafs &apos;an &apos;Asim</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Warsh</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hafs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Daily Wird &amp; Quran Khatmah</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Progress: %1 / %2 Wirds</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set your daily Juz&apos; or Rub&apos; plan &amp; track completion</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Word &amp; affixes search (e.g. Rabb)...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Enter Arabic root (e.g. كتب)...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Search phrase or words...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Search in translation...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Search Holy Quran...</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -2388,10 +2683,6 @@ Please ensure internet is connected and tap Retry.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source> • 🌐 Online stream</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Mushaf Pages</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2436,14 +2727,6 @@ Please ensure internet is connected and tap Retry.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>▲ Hide</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>▼ Details</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Screen blanking: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2481,6 +2764,30 @@ Please ensure internet is connected and tap Retry.</source>
     </message>
     <message>
         <source>Hafs Tajweed is available in Vector View • Tap to display</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Play from this Page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Details</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fill Screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fit Page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source> • 🌐 Stream</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -2655,6 +2962,141 @@ Please ensure internet is connected and tap Retry.</source>
     </message>
 </context>
 <context>
+    <name>QuranWirdPage</name>
+    <message>
+        <source>Daily Wird: ~%1 Juz&apos;/day (%2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Daily Wird: %1/day</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Daily Wird: ~%1/day</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Daily Wird &amp; Khatmah Setup</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Wird Unit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>By Juz&apos;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>30 Juz&apos;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>By Rub&apos;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>240 Quarters</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Khatmah Duration</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>7 Days</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>10 Days</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>15 Days</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>20 Days</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>30 Days</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>60 Days</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>80 Days</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>120 Days</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>240 Days</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Custom Days</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Start Khatmah</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Daily Wird &amp; Khatmah</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 of %2 Wirds completed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>MashaAllah! Khatmah Completed!</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Next Wird: Day %1 (%2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Current Wird progress</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Completed Khatmahs: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Continue Reading</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Read Now</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mark Done</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New Khatmah</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Plan</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ReciterPickerDialog</name>
     <message>
         <source>Confirm</source>
@@ -2666,10 +3108,6 @@ Please ensure internet is connected and tap Retry.</source>
     </message>
     <message>
         <source>Search reciter...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select Reciter (%1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2720,6 +3158,18 @@ Please ensure internet is connected and tap Retry.</source>
         <source>Tap the ★ star icon next to any reciter to add them to favorites</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Select Reciter</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Warsh</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hafs</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>SaveFavoriteDialog</name>
@@ -2734,6 +3184,14 @@ Please ensure internet is connected and tap Retry.</source>
     <message>
         <source>e.g. Home, Work, Travel</source>
         <translation>ex. Maison, Travail, Voyage</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -2763,8 +3221,8 @@ Please ensure internet is connected and tap Retry.</source>
         <translation>Paramètres</translation>
     </message>
     <message>
-        <source>Appearance &amp; Background</source>
-        <translation>Apparence et arrière-plan</translation>
+        <source>Appearance &amp; Theme Color</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -2963,6 +3421,25 @@ Please ensure internet is connected and tap Retry.</source>
     <message>
         <source>Athkar</source>
         <translation type="unfinished">Évocations (Adhkar)</translation>
+    </message>
+</context>
+<context>
+    <name>SurahPickerDialog</name>
+    <message>
+        <source>Select Surah</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Search by name or number...</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

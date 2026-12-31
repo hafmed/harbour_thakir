@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="#FFD56B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Horizon line -->
+  <line x1="8" y1="46" x2="56" y2="46" />
+  <!-- Sun above horizon -->
+  <path d="M20 46 A 14 14 0 0 1 44 46" fill="#FFD56B" fill-opacity="0.3" />
+  <!-- Upward rays -->
+  <line x1="32" y1="24" x2="32" y2="14" />
+  <line x1="19" y1="29" x2="13" y2="23" />
+  <line x1="45" y1="29" x2="51" y2="23" />
+  <line x1="12" y1="40" x2="7" y2="38" />
+  <line x1="52" y1="40" x2="57" y2="38" />
+  <!-- Rise chevron upward indicator -->
+  <polyline points="28 8 32 4 36 8" stroke-width="3" />
+</svg>

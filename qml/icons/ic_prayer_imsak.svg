@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="#FFD56B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Horizon line -->
+  <line x1="10" y1="48" x2="54" y2="48" />
+  <!-- Crescent moon -->
+  <path d="M28 14 C18 16 12 25 12 34 C12 43 20 48 28 47 C22 43 19 36 21 28 C23 21 28 16 34 15 Z" fill="#FFD56B" fill-opacity="0.3" />
+  <!-- Morning star -->
+  <path d="M44 20 L45.5 24 L49.5 25.5 L45.5 27 L44 31 L42.5 27 L38.5 25.5 L42.5 24 Z" fill="#FFD56B" stroke-width="1" />
+</svg>

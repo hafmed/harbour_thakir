@@ -5,6 +5,19 @@ Page {
     id: page
     objectName: "favoritesPage"
 
+    readonly property bool isRtl: (prayerManager && prayerManager.isArabicLanguage)
+
+    function saveCurrentFavorite() {
+        if (!prayerManager.hasCity) return
+        var dialog = pageStack.push(Qt.resolvedUrl("SaveFavoriteDialog.qml"), {
+            title: isRtl ? "حفظ في المفضلة" : qsTr("Save as favorite"),
+            name: prayerManager.cityName
+        })
+        dialog.accepted.connect(function() {
+            prayerManager.saveCurrentAsFavorite(dialog.name)
+        })
+    }
+
     SilicaListView {
         id: listView
         anchors.fill: parent
@@ -14,15 +27,7 @@ Page {
             MenuItem {
                 text: qsTr("Save current settings as favorite")
                 enabled: prayerManager.hasCity
-                onClicked: {
-                    var dialog = pageStack.push(Qt.resolvedUrl("SaveFavoriteDialog.qml"), {
-                        title: qsTr("Save as favorite"),
-                        name: prayerManager.cityName
-                    })
-                    dialog.accepted.connect(function() {
-                        prayerManager.saveCurrentAsFavorite(dialog.name)
-                    })
-                }
+                onClicked: page.saveCurrentFavorite()
             }
         }
 
@@ -30,21 +35,69 @@ Page {
             title: qsTr("Favorites")
         }
 
-        ViewPlaceholder {
-            enabled: listView.count === 0
-            text: qsTr("No favorites saved yet")
-            hintText: prayerManager.hasCity
-                      ? qsTr("Pull down to save your current city and settings as a favorite")
-                      : qsTr("First select a city, then pull down to save it as a favorite")
+        Item {
+            anchors.centerIn: parent
+            width: parent.width - 2 * Theme.horizontalPageMargin
+            height: emptyStateCol.height
+            visible: listView.count === 0
+
+            Column {
+                id: emptyStateCol
+                anchors.centerIn: parent
+                width: parent.width
+                spacing: Theme.paddingLarge
+
+                Text {
+                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                    width: parent.width
+                    text: qsTr("No favorites saved yet")
+                    color: prayerManager.accentColor
+                    font.pixelSize: Math.round(Theme.fontSizeLarge * prayerManager.fontScale)
+                    font.bold: true
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                }
+
+                Text {
+                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                    width: parent.width
+                    text: prayerManager.hasCity
+                          ? (isRtl ? "احفظ مدينتك الحالية وإعداداتها للوصول السريع." : qsTr("Save your current city and settings as a quick favorite."))
+                          : (isRtl ? "اختر مدينة أولاً ثم احفظها في المفضلة." : qsTr("First select a city, then save it as a favorite."))
+                    color: Theme.secondaryColor
+                    font.pixelSize: Math.round(Theme.fontSizeMedium * prayerManager.fontScale)
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                }
+
+                Button {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: "+ " + (isRtl ? "حفظ في المفضلة" : qsTr("Save as favorite"))
+                    visible: prayerManager.hasCity
+                    onClicked: page.saveCurrentFavorite()
+                }
+            }
+        }
+
+        footer: Item {
+            width: listView.width
+            height: Theme.itemSizeLarge + Theme.paddingLarge
+            visible: listView.count > 0 && prayerManager.hasCity
+
+            Button {
+                anchors.centerIn: parent
+                text: "+ " + (isRtl ? "حفظ في المفضلة" : qsTr("Save as favorite"))
+                onClicked: page.saveCurrentFavorite()
+            }
         }
 
         delegate: ListItem {
             id: listItem
-            contentHeight: Theme.itemSizeMedium
+            contentHeight: Math.max(Theme.itemSizeLarge, contentCol.implicitHeight + Theme.paddingMedium * 2)
 
             function openRenameDialog() {
                 var dialog = pageStack.push(Qt.resolvedUrl("SaveFavoriteDialog.qml"), {
-                    title: qsTr("Rename favorite"),
+                    title: page.isRtl ? "إعادة تسمية المفضلة" : qsTr("Rename favorite"),
                     name: modelData.name
                 })
                 dialog.accepted.connect(function() {
@@ -78,22 +131,31 @@ Page {
                         right: parent.right
                         verticalCenter: parent.verticalCenter
                     }
+                    spacing: 2
 
                     Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                         width: parent.width
                         text: modelData.name
-                        truncationMode: TruncationMode.Fade
-                        font.pixelSize: Theme.fontSizeMedium
-                        color: modelData.isActive ? Theme.highlightColor : Theme.primaryColor
+                        wrapMode: Text.Wrap
+                        font.pixelSize: Math.round(Theme.fontSizeMedium * prayerManager.fontScale)
+                        font.bold: modelData.isActive
+                        horizontalAlignment: page.isRtl ? Text.AlignRight : Text.AlignLeft
+                        color: modelData.isActive ? prayerManager.accentColor : Theme.primaryColor
                     }
 
                     Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                         width: parent.width
-                        text: modelData.cityName + (modelData.countryName ? (", " + modelData.countryName) : "")
-                              + " • " + prayerManager.methodName(modelData.method)
-                              + " • " + prayerManager.madhabName(modelData.madhab)
-                        truncationMode: TruncationMode.Fade
-                        font.pixelSize: Theme.fontSizeExtraSmall
+                        text: {
+                            var details = modelData.cityName + (modelData.countryName ? (", " + modelData.countryName) : "")
+                                          + " • " + prayerManager.methodName(modelData.method)
+                                          + " • " + prayerManager.madhabName(modelData.madhab)
+                            return prayerManager ? prayerManager.formatDigits(details) : details
+                        }
+                        wrapMode: Text.Wrap
+                        font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
+                        horizontalAlignment: page.isRtl ? Text.AlignRight : Text.AlignLeft
                         color: Theme.secondaryColor
                     }
                 }

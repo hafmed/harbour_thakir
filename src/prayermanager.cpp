@@ -15,11 +15,23 @@
 #include <QJsonObject>
 #include <QJsonArray>
 #include <QFile>
+#include <QUrl>
+#include <QXmlStreamReader>
 #include <QTextStream>
 #include <QCoreApplication>
 #include <QGuiApplication>
 #include <QQmlEngine>
 #include <QTranslator>
+#include <QtPositioning/QGeoPositionInfoSource>
+#include <QtPositioning/QGeoPositionInfo>
+#include <QtPositioning/QGeoCoordinate>
+#include <QNetworkAccessManager>
+#include <QNetworkRequest>
+#include <QNetworkReply>
+#include <QUrlQuery>
+#include <QLocale>
+#include <QDBusInterface>
+#include <QDBusPendingCall>
 #include <sailfishapp.h>
 #include <cmath>
 #include <cstdlib>
@@ -60,6 +72,41 @@ PrayerManager::PrayerManager(QObject *parent) : QObject(parent)
     m_periodicTimer->setInterval(1000);
     connect(m_periodicTimer, &QTimer::timeout, this, &PrayerManager::onPeriodicCheck);
     m_periodicTimer->start();
+
+    connect(&m_geocoder, &Geocoder::resultsReady, this, &PrayerManager::geocoderResultsReady);
+    connect(&m_geocoder, &Geocoder::searchFailed, this, &PrayerManager::geocoderSearchFailed);
+    connect(&m_geocoder, &Geocoder::onlineStateChanged, this, &PrayerManager::onlineStateChanged);
+
+    m_gpsTimeoutTimer = new QTimer(this);
+    m_gpsTimeoutTimer->setSingleShot(true);
+    m_gpsTimeoutTimer->setInterval(15000);
+    connect(m_gpsTimeoutTimer, &QTimer::timeout, this, [this]() {
+        if (!m_isGpsLocating) return;
+        qWarning() << "[PrayerManager GPS] Location request timed out after 15s";
+        if (m_gpsSource) {
+            m_gpsSource->stopUpdates();
+            const QGeoPositionInfo fallback = m_gpsSource->lastKnownPosition(false);
+            if (fallback.isValid() && fallback.coordinate().isValid()) {
+                const QGeoCoordinate c = fallback.coordinate();
+                const double alt = (c.type() == QGeoCoordinate::Coordinate3D) ? c.altitude() : 0.0;
+                const float acc = fallback.hasAttribute(QGeoPositionInfo::HorizontalAccuracy)
+                                  ? static_cast<float>(fallback.attribute(QGeoPositionInfo::HorizontalAccuracy))
+                                  : 50.0f;
+                qDebug() << "[PrayerManager GPS] Falling back to last known position:" << c.latitude() << c.longitude();
+                handleGpsFix(c.latitude(), c.longitude(), alt, acc);
+                return;
+            }
+        }
+        m_isGpsLocating = false;
+        m_pendingGpsAutoSelect = false;
+        emit gpsLocatingChanged();
+        emit gpsLocationError(4, QStringLiteral("Location request timed out. Please check GPS reception."));
+    });
+}
+
+PrayerManager::~PrayerManager()
+{
+    cancelGpsLocation();
 }
 
 QString PrayerManager::cityName() const { return m_cityName; }
@@ -69,6 +116,26 @@ int PrayerManager::method() const { return m_method; }
 int PrayerManager::madhab() const { return m_madhab; }
 int PrayerManager::highLatitudeRule() const { return m_highLatitudeRule; }
 Geocoder *PrayerManager::geocoder() { return &m_geocoder; }
+
+void PrayerManager::searchCity(const QString &cityName, const QString &lang)
+{
+    m_geocoder.search(cityName, lang);
+}
+
+void PrayerManager::reverseSearchCity(double latitude, double longitude)
+{
+    m_geocoder.reverseSearch(latitude, longitude);
+}
+
+bool PrayerManager::isOnline() const
+{
+    return m_geocoder.isOnline();
+}
+
+bool PrayerManager::checkOnlineStatus()
+{
+    return m_geocoder.checkOnlineStatus();
+}
 
 void PrayerManager::setMethod(int m)
 {
@@ -311,10 +378,34 @@ void PrayerManager::setAthanSound(const QString &prayer, const QString &filePath
     emit soundsChanged();
 }
 
+QString PrayerManager::defaultAthanSound(const QString &prayer) const
+{
+    QString baseName = (prayer == QLatin1String("fajr")) ? QStringLiteral("Fajr.ogg") : QStringLiteral("adhan_court.ogg");
+    return QStringLiteral("/usr/share/harbour-thakir/sounds/") + baseName;
+}
+
 QString PrayerManager::athanSound(const QString &prayer) const
 {
-    return SettingsHelper::value(QString("sound/%1").arg(prayer),
-                                 "/usr/share/harbour-thakir/sounds/adhan_court.ogg").toString();
+    QString def = defaultAthanSound(prayer);
+    QVariant val = SettingsHelper::value(QString("sound/%1").arg(prayer));
+    if (!val.isValid() || val.toString().trimmed().isEmpty()) {
+        return def;
+    }
+    return val.toString().trimmed();
+}
+
+QString PrayerManager::getPlayableSoundUrl(const QString &soundPath) const
+{
+    if (soundPath.isEmpty()) {
+        return QString();
+    }
+    if (soundPath.contains(QStringLiteral("://"))) {
+        return soundPath;
+    }
+    if (QFile::exists(soundPath)) {
+        return QUrl::fromLocalFile(soundPath).toString();
+    }
+    return soundPath;
 }
 
 void PrayerManager::setPreAlertMinutes(const QString &prayer, int minutes)
@@ -576,6 +667,62 @@ void PrayerManager::setBackgroundOpacity(double opacity)
     }
 }
 
+QString PrayerManager::accentColor() const
+{
+    return SettingsHelper::value(QStringLiteral("accentColor"), QStringLiteral("#FFB300")).toString();
+}
+
+void PrayerManager::setAccentColor(const QString &color)
+{
+    if (color.isEmpty() || color == accentColor())
+        return;
+    SettingsHelper::setValue(QStringLiteral("accentColor"), color);
+    emit accentColorChanged();
+}
+
+double PrayerManager::fontScale() const
+{
+    double v = SettingsHelper::value(QStringLiteral("prefs/fontScale"), 1.0).toDouble();
+    return qBound(1.0, v, 1.5);
+}
+
+void PrayerManager::setFontScale(double scale)
+{
+    double clamped = qBound(1.0, std::round(scale * 20.0) / 20.0, 1.5);
+    if (std::abs(clamped - fontScale()) < 0.001)
+        return;
+    SettingsHelper::setValue(QStringLiteral("prefs/fontScale"), clamped);
+    emit fontScaleChanged();
+}
+
+QString PrayerManager::arabicFont() const
+{
+    return SettingsHelper::value(QStringLiteral("prefs/arabicFont"), QStringLiteral("cairo")).toString();
+}
+
+void PrayerManager::setArabicFont(const QString &fontKey)
+{
+    QString cleaned = fontKey.trimmed().isEmpty() ? QStringLiteral("cairo") : fontKey.trimmed();
+    if (cleaned == arabicFont())
+        return;
+    SettingsHelper::setValue(QStringLiteral("prefs/arabicFont"), cleaned);
+    emit arabicFontChanged();
+}
+
+QString PrayerManager::arabicFontFamily() const
+{
+    const QString key = arabicFont().toLower();
+    if (key == QStringLiteral("cairo"))        return QStringLiteral("Cairo");
+    if (key == QStringLiteral("tajawal"))      return QStringLiteral("Tajawal");
+    if (key == QStringLiteral("ibmplex"))      return QStringLiteral("IBM Plex Sans Arabic");
+    if (key == QStringLiteral("readex"))       return QStringLiteral("Readex Pro");
+    if (key == QStringLiteral("notosans"))     return QStringLiteral("Noto Sans Arabic");
+    if (key == QStringLiteral("amiri"))        return QStringLiteral("Amiri");
+    if (key == QStringLiteral("notonaskh"))    return QStringLiteral("Noto Naskh Arabic");
+    if (key == QStringLiteral("scheherazade")) return QStringLiteral("Scheherazade New");
+    return QString();
+}
+
 void PrayerManager::setHijriAdjustment(int days)
 {
     if (days < -3) days = -3;
@@ -734,10 +881,18 @@ QString PrayerManager::audioPathFor(const QString &prayer) const
 
 QVariantList PrayerManager::availableSounds() const
 {
+    if (!m_cachedAvailableSounds.isEmpty()) {
+        return m_cachedAvailableSounds;
+    }
+
     QVariantList result;
     QDir dir("/usr/share/harbour-thakir/sounds");
     const QStringList files = dir.entryList(QStringList() << "*.ogg", QDir::Files, QDir::Name);
     for (const QString &file : files) {
+        if (file.compare(QStringLiteral("beep.ogg"), Qt::CaseInsensitive) == 0 ||
+            file.compare(QStringLiteral("bip.ogg"), Qt::CaseInsensitive) == 0) {
+            continue;
+        }
         QFileInfo info(file);
         QString displayName = info.completeBaseName();
         displayName.replace('_', ' ');
@@ -749,6 +904,7 @@ QVariantList PrayerManager::availableSounds() const
         entry["path"] = dir.filePath(file);
         result.append(entry);
     }
+    m_cachedAvailableSounds = result;
     return result;
 }
 
@@ -1010,6 +1166,7 @@ QVariantMap PrayerManager::timesToMap(const PrayerTimes::Times &t) const
     m["imsak"] = PrayerTimes::formatTime(imsakHours);
     m["fajr"] = PrayerTimes::formatTime(t.fajr);
     m["sunrise"] = PrayerTimes::formatTime(t.sunrise);
+    m["chourouq"] = m["sunrise"];
     m["dhuhr"] = PrayerTimes::formatTime(t.dhuhr);
     m["asr"] = PrayerTimes::formatTime(t.asr);
     m["maghrib"] = PrayerTimes::formatTime(t.maghrib);
@@ -1069,7 +1226,6 @@ PrayerManager::NextOccurrence PrayerManager::computeNextOccurrence() const
         return result;
 
     PrayerTimes calc;
-    QVariantMap enabled = enabledPrayers();
     QDateTime now = QDateTime::currentDateTime();
 
     for (int dayOffset = 0; dayOffset <= 1; ++dayOffset) {
@@ -1080,7 +1236,6 @@ PrayerManager::NextOccurrence PrayerManager::computeNextOccurrence() const
 
         QVariantMap times = timesToMap(t);
         for (const char *p : PRAYER_NAMES) {
-            if (!enabled.value(p).toBool()) continue;
             QString hm = times.value(p).toString();
             QTime tm = QTime::fromString(hm, "HH:mm");
             QDateTime dt(date, tm);
@@ -1091,7 +1246,7 @@ PrayerManager::NextOccurrence PrayerManager::computeNextOccurrence() const
             }
         }
     }
-    return result; // no enabled prayers at all - when stays invalid
+    return result;
 }
 
 QString PrayerManager::nextPrayerName() const
@@ -1133,8 +1288,9 @@ QString PrayerManager::nextPrayerCountdown() const
 
     qint64 secs = QDateTime::currentDateTime().secsTo(dt);
     if (secs < 0) secs = 0;
-    int hours = static_cast<int>(secs / 3600);
-    int minutes = static_cast<int>((secs % 3600) / 60);
+    qint64 totalMins = secs > 0 ? ((secs + 59) / 60) : 0;
+    int hours = static_cast<int>(totalMins / 60);
+    int minutes = static_cast<int>(totalMins % 60);
 
     if (hours > 0)
         return QString("%1h %2m").arg(hours).arg(minutes);
@@ -1175,7 +1331,6 @@ PrayerManager::PrayerInterval PrayerManager::computePrayerInterval() const
         return interval;
 
     PrayerTimes calc;
-    QVariantMap enabled = enabledPrayers();
     QDateTime now = QDateTime::currentDateTime();
 
     QList<NextOccurrence> allOccurrences;
@@ -1188,7 +1343,6 @@ PrayerManager::PrayerInterval PrayerManager::computePrayerInterval() const
 
         QVariantMap times = timesToMap(t);
         for (const char *p : PRAYER_NAMES) {
-            if (!enabled.value(p).toBool()) continue;
             QString hm = times.value(p).toString();
             QTime tm = QTime::fromString(hm, "HH:mm");
             QDateTime dt(date, tm);
@@ -1270,27 +1424,34 @@ QString PrayerManager::previousPrayerTime() const
 
 QString PrayerManager::hijriDate() const
 {
-    QDate adjustedDate = QDate::currentDate().addDays(hijriAdjustment());
+    return hijriDateForDate(QDate::currentDate());
+}
+
+QString PrayerManager::hijriDateForDate(const QDate &date) const
+{
+    QDate target = date.isValid() ? date : QDate::currentDate();
+    QDate adjustedDate = target.addDays(hijriAdjustment());
     PrayerTimes::HijriDate h = PrayerTimes::gregorianToHijri(adjustedDate);
     if (!h.valid || h.month < 1 || h.month > 12)
         return QString();
 
     QString monthStr;
-    if (isArabicLanguage()) {
+    QString effectiveLang = effectiveLanguage();
+    if (effectiveLang == QStringLiteral("ar")) {
         static const char *arabicMonths[12] = {
             "محرم", "صفر", "ربيع الأول", "ربيع الثاني",
             "جمادى الأولى", "جمادى الثانية", "رجب", "شعبان",
             "رمضان", "شوال", "ذو القعدة", "ذو الحجة"
         };
         monthStr = QString::fromUtf8(arabicMonths[h.month - 1]);
-    } else if (appLanguage().trimmed().toLower() == QStringLiteral("tr")) {
+    } else if (effectiveLang == QStringLiteral("tr")) {
         static const char *turkishMonths[12] = {
             "Muharrem", "Safer", "Rebîülevvel", "Rebîülâhir",
             "Cemâziyelevvel", "Cemâziyelâhir", "Recep", "Şaban",
             "Ramazan", "Şevval", "Zilkade", "Zilhicce"
         };
         monthStr = QString::fromUtf8(turkishMonths[h.month - 1]);
-    } else if (appLanguage().trimmed().toLower() == QStringLiteral("fr")) {
+    } else if (effectiveLang == QStringLiteral("fr")) {
         static const char *frenchMonths[12] = {
             "Mouharram", "Safar", "Rabi' al-Awwal", "Rabi' ath-Thani",
             "Joumada al-Oula", "Joumada ath-Thania", "Rajab", "Cha'ban",
@@ -1349,8 +1510,15 @@ void PrayerManager::loadWisdomLines() const
     in.setCodec("UTF-8");
     while (!in.atEnd()) {
         QString line = in.readLine().trimmed();
+        line.remove(QChar(0xFEFF));
         if (!line.isEmpty()) {
-            m_wisdomLines.append(line);
+            line.replace(QChar(0x06C1), QChar(0x0647));
+            line.replace(QChar(0x06AF), QChar(0x0643));
+            line.replace(QChar(0x06A9), QChar(0x0643));
+            line.replace(QChar(0x067A), QChar(0x062A));
+            line.replace(QChar(0x06C6), QChar(0x0648));
+            line.remove(QChar(0x200B));
+            m_wisdomLines.append(line.normalized(QString::NormalizationForm_C));
         }
     }
     file.close();
@@ -1461,21 +1629,27 @@ void PrayerManager::onPeriodicCheck()
 {
     QDate today = QDate::currentDate();
     if (today != m_lastDate) {
+        m_lastPeriodicMinute = QTime::currentTime().minute();
         recalculateAndSchedule();
         return;
     }
 
     QString currentNext = nextPrayerName();
     bool currentTomorrow = isNextPrayerTomorrow();
+    bool rolledOver = (currentNext != m_lastNextPrayer || currentTomorrow != m_lastIsNextPrayerTomorrow);
 
-    if (currentNext != m_lastNextPrayer || currentTomorrow != m_lastIsNextPrayerTomorrow) {
+    if (rolledOver) {
         m_lastNextPrayer = currentNext;
         m_lastIsNextPrayerTomorrow = currentTomorrow;
         emit timesChanged();
     }
 
-    if (showInEventsView()) {
-        updateEventsViewStatus();
+    int currentMinute = QTime::currentTime().minute();
+    if (rolledOver || currentMinute != m_lastPeriodicMinute) {
+        m_lastPeriodicMinute = currentMinute;
+        if (showInEventsView()) {
+            updateEventsViewStatus();
+        }
     }
 }
 
@@ -2046,6 +2220,20 @@ QString PrayerManager::appLanguage() const
     return SettingsHelper::value(QStringLiteral("appLanguage"), QString()).toString();
 }
 
+QString PrayerManager::effectiveLanguage() const
+{
+    QString lang = appLanguage().trimmed().toLower();
+    if (lang.isEmpty() || lang == QStringLiteral("system")) {
+        QString sys = QLocale::system().name().left(2).toLower();
+        if (sys == QStringLiteral("ar") || sys == QStringLiteral("fr") ||
+            sys == QStringLiteral("tr") || sys == QStringLiteral("en")) {
+            return sys;
+        }
+        return QStringLiteral("en");
+    }
+    return lang;
+}
+
 void PrayerManager::setAppLanguage(const QString &lang)
 {
     if (appLanguage() == lang)
@@ -2063,11 +2251,7 @@ void PrayerManager::setAppLanguage(const QString &lang)
 
 bool PrayerManager::isArabicLanguage() const
 {
-    QString lang = appLanguage().trimmed().toLower();
-    if (lang.isEmpty()) {
-        lang = QLocale::system().name().left(2).toLower();
-    }
-    return lang == QStringLiteral("ar");
+    return effectiveLanguage() == QStringLiteral("ar");
 }
 
 bool PrayerManager::useHindiNumerals() const
@@ -2091,24 +2275,27 @@ void PrayerManager::setUseHindiNumerals(bool enable)
 
 QString PrayerManager::formatDigits(const QString &str) const
 {
-    if (str.isEmpty() || !isArabicLanguage()) {
+    if (str.isEmpty()) {
         return str;
     }
 
     QString result = str;
-    if (useHindiNumerals()) {
-        for (int i = 0; i < result.size(); ++i) {
-            ushort u = result.at(i).unicode();
-            if (u >= '0' && u <= '9') {
-                result[i] = QChar(0x0660 + (u - '0'));
-            }
-        }
-    } else {
+    if (!isArabicLanguage() || !useHindiNumerals()) {
         for (int i = 0; i < result.size(); ++i) {
             ushort u = result.at(i).unicode();
             if (u >= 0x0660 && u <= 0x0669) {
                 result[i] = QChar('0' + (u - 0x0660));
+            } else if (u >= 0x06F0 && u <= 0x06F9) {
+                result[i] = QChar('0' + (u - 0x06F0));
             }
+        }
+        return result;
+    }
+
+    for (int i = 0; i < result.size(); ++i) {
+        ushort u = result.at(i).unicode();
+        if (u >= '0' && u <= '9') {
+            result[i] = QChar(0x0660 + (u - '0'));
         }
     }
     return result;
@@ -2258,8 +2445,16 @@ QString PrayerManager::buildDate() const
 QString PrayerManager::formatDate(const QDate &date) const
 {
     QDate d = date.isValid() ? date : QDate::currentDate();
-    // Format according to the device's regional settings (QLocale::system())
-    QString dateStr = QLocale::system().toString(d, QLocale::ShortFormat);
+    QString lang = effectiveLanguage();
+
+    QString dateStr;
+    if (lang == QStringLiteral("fr")) {
+        dateStr = d.toString(QStringLiteral("dd/MM/yyyy"));
+    } else if (lang == QStringLiteral("tr")) {
+        dateStr = d.toString(QStringLiteral("dd.MM.yyyy"));
+    } else {
+        dateStr = d.toString(QStringLiteral("yyyy/MM/dd"));
+    }
     return formatDigits(dateStr);
 }
 
@@ -2267,8 +2462,7 @@ QString PrayerManager::formatCurrentDateTime(const QDateTime &dt) const
 {
     QDateTime targetDt = dt.isValid() ? dt : QDateTime::currentDateTime();
 
-    // 1. Format date according to the device's regional settings (QLocale::system())
-    QString datePart = QLocale::system().toString(targetDt.date(), QLocale::ShortFormat);
+    QString datePart = formatDate(targetDt.date());
 
     // 2. Format time respecting 12h/24h format and language
     QString timePart;
@@ -2286,74 +2480,66 @@ QString PrayerManager::formatCurrentDateTime(const QDateTime &dt) const
                                  : (rtl ? QStringLiteral("ص") : QStringLiteral("am"));
         timePart = QStringLiteral("%1:%2 %3").arg(hStr, mStr, ampm);
     }
+    timePart = formatDigits(timePart);
 
-    return formatDigits(QStringLiteral("%1 %2").arg(datePart, timePart));
+    if (isArabicLanguage()) {
+        return QStringLiteral("\u200F%1  %2\u200F").arg(datePart, timePart);
+    }
+    return QStringLiteral("\u200E%1  %2\u200E").arg(datePart, timePart);
 }
 
 bool PrayerManager::morningAthkarEnabled() const
 {
-    QSettings s(SettingsHelper::settingsFilePath(), QSettings::IniFormat);
-    return s.value(QStringLiteral("athkar/morningEnabled"), false).toBool();
+    return SettingsHelper::value(QStringLiteral("athkar/morningEnabled"), false).toBool();
 }
 
 void PrayerManager::setMorningAthkarEnabled(bool enabled)
 {
-    QSettings s(SettingsHelper::settingsFilePath(), QSettings::IniFormat);
-    if (s.value(QStringLiteral("athkar/morningEnabled"), false).toBool() != enabled) {
-        s.setValue(QStringLiteral("athkar/morningEnabled"), enabled);
-        s.remove(QStringLiteral("played/morning_athkar"));
-        s.sync();
+    if (morningAthkarEnabled() != enabled) {
+        SettingsHelper::setValue(QStringLiteral("athkar/morningEnabled"), enabled);
+        SettingsHelper::remove(QStringLiteral("played/morning_athkar"));
         emit morningAthkarChanged();
     }
 }
 
 int PrayerManager::morningAthkarMinutes() const
 {
-    QSettings s(SettingsHelper::settingsFilePath(), QSettings::IniFormat);
-    return s.value(QStringLiteral("athkar/morningMinutes"), 10).toInt();
+    return SettingsHelper::value(QStringLiteral("athkar/morningMinutes"), 10).toInt();
 }
 
 void PrayerManager::setMorningAthkarMinutes(int minutes)
 {
-    QSettings s(SettingsHelper::settingsFilePath(), QSettings::IniFormat);
-    if (s.value(QStringLiteral("athkar/morningMinutes"), 10).toInt() != minutes) {
-        s.setValue(QStringLiteral("athkar/morningMinutes"), minutes);
-        s.remove(QStringLiteral("played/morning_athkar"));
-        s.sync();
+    if (morningAthkarMinutes() != minutes) {
+        SettingsHelper::setValue(QStringLiteral("athkar/morningMinutes"), minutes);
+        SettingsHelper::remove(QStringLiteral("played/morning_athkar"));
         emit morningAthkarChanged();
     }
 }
 
 bool PrayerManager::eveningAthkarEnabled() const
 {
-    QSettings s(SettingsHelper::settingsFilePath(), QSettings::IniFormat);
-    return s.value(QStringLiteral("athkar/eveningEnabled"), false).toBool();
+    return SettingsHelper::value(QStringLiteral("athkar/eveningEnabled"), false).toBool();
 }
 
 void PrayerManager::setEveningAthkarEnabled(bool enabled)
 {
-    QSettings s(SettingsHelper::settingsFilePath(), QSettings::IniFormat);
-    if (s.value(QStringLiteral("athkar/eveningEnabled"), false).toBool() != enabled) {
-        s.setValue(QStringLiteral("athkar/eveningEnabled"), enabled);
-        s.remove(QStringLiteral("played/evening_athkar"));
-        s.sync();
+    if (eveningAthkarEnabled() != enabled) {
+        SettingsHelper::setValue(QStringLiteral("athkar/eveningEnabled"), enabled);
+        SettingsHelper::remove(QStringLiteral("played/evening_athkar"));
         emit eveningAthkarChanged();
     }
 }
 
 int PrayerManager::eveningAthkarMinutes() const
 {
-    QSettings s(SettingsHelper::settingsFilePath(), QSettings::IniFormat);
-    return s.value(QStringLiteral("athkar/eveningMinutes"), 5).toInt();
+    return SettingsHelper::value(QStringLiteral("athkar/eveningMinutes"), 5).toInt();
 }
 
 void PrayerManager::setEveningAthkarMinutes(int minutes)
 {
-    QSettings s(SettingsHelper::settingsFilePath(), QSettings::IniFormat);
-    if (s.value(QStringLiteral("athkar/eveningMinutes"), 5).toInt() != minutes) {
-        s.setValue(QStringLiteral("athkar/eveningMinutes"), minutes);
-        s.remove(QStringLiteral("played/evening_athkar"));
-        s.sync();
+    if (eveningAthkarMinutes() != minutes) {
+        SettingsHelper::setValue(QStringLiteral("athkar/eveningMinutes"), minutes);
+        SettingsHelper::remove(QStringLiteral("played/evening_athkar"));
         emit eveningAthkarChanged();
     }
 }
@@ -2391,6 +2577,63 @@ static QString resolveAthkarPath(const QString &relPath)
 QString PrayerManager::resolveAthkarPath(const QString &relPath) const
 {
     return ::resolveAthkarPath(relPath);
+}
+
+QVariantList PrayerManager::getFortyNawawiList() const
+{
+    static QVariantList cachedList;
+    if (!cachedList.isEmpty()) {
+        return cachedList;
+    }
+
+    QString xmlPath;
+    QUrl u = SailfishApp::pathTo(QStringLiteral("data/model40Hadith.xml"));
+    if (u.isLocalFile() && QFile::exists(u.toLocalFile())) {
+        xmlPath = u.toLocalFile();
+    }
+    if (xmlPath.isEmpty()) {
+        const QStringList candidates = {
+            QStringLiteral("/usr/share/harbour-thakir/data/model40Hadith.xml"),
+            QCoreApplication::applicationDirPath() + QStringLiteral("/../share/harbour-thakir/data/model40Hadith.xml"),
+            QCoreApplication::applicationDirPath() + QStringLiteral("/data/model40Hadith.xml"),
+            QStringLiteral("data/model40Hadith.xml")
+        };
+        for (const QString &c : candidates) {
+            if (QFile::exists(c)) {
+                xmlPath = c;
+                break;
+            }
+        }
+    }
+
+    QFile file(xmlPath);
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        qWarning() << "[PrayerManager] Failed to open model40Hadith.xml at:" << xmlPath;
+        return cachedList;
+    }
+
+    QXmlStreamReader xml(&file);
+    while (!xml.atEnd()) {
+        xml.readNext();
+        if (xml.isStartElement() && xml.name() == QStringLiteral("item")) {
+            QXmlStreamAttributes attrs = xml.attributes();
+            QVariantMap entry;
+            entry[QStringLiteral("index")] = attrs.value(QStringLiteral("index")).toInt();
+            entry[QStringLiteral("title")] = attrs.value(QStringLiteral("title")).toString().trimmed();
+            entry[QStringLiteral("text")] = attrs.value(QStringLiteral("text")).toString().trimmed();
+            entry[QStringLiteral("explanation")] = attrs.value(QStringLiteral("Charah_hadith")).toString().trimmed();
+            QString snd = attrs.value(QStringLiteral("file_sound")).toString().trimmed();
+            while (snd.startsWith(QLatin1Char('/'))) {
+                snd.remove(0, 1);
+            }
+            entry[QStringLiteral("soundRelPath")] = snd;
+            cachedList.append(entry);
+        }
+    }
+    if (xml.hasError()) {
+        qWarning() << "[PrayerManager] XML parse warning in model40Hadith.xml:" << xml.errorString();
+    }
+    return cachedList;
 }
 
 QStringList PrayerManager::morningAthkarAudioPaths() const
@@ -2454,10 +2697,7 @@ void PrayerManager::setShowInEventsView(bool enabled)
 
 QString PrayerManager::localizedPrayerName(const QString &prayerKey, bool isFriday, bool isTomorrow) const
 {
-    QString effectiveLang = appLanguage().trimmed().toLower();
-    if (effectiveLang.isEmpty()) {
-        effectiveLang = QLocale::system().name().left(2).toLower();
-    }
+    QString effectiveLang = effectiveLanguage();
 
     if (effectiveLang == QStringLiteral("ar")) {
         if (isTomorrow) {
@@ -2541,16 +2781,11 @@ QString PrayerManager::localizedRemainingTime() const
 {
     int secs = nextPrayerRemainingSeconds();
     if (secs < 0) secs = 0;
-    int hours = secs / 3600;
-    int minutes = (secs % 3600) / 60;
-    if (secs > 0 && secs < 60 && minutes == 0) {
-        minutes = 1;
-    }
+    int totalMins = secs > 0 ? ((secs + 59) / 60) : 0;
+    int hours = totalMins / 60;
+    int minutes = totalMins % 60;
 
-    QString effectiveLang = appLanguage().trimmed().toLower();
-    if (effectiveLang.isEmpty()) {
-        effectiveLang = QLocale::system().name().left(2).toLower();
-    }
+    QString effectiveLang = effectiveLanguage();
 
     QString hStr = QString::number(hours);
     QString mStr = QString::number(minutes);
@@ -2683,6 +2918,255 @@ void PrayerManager::updateEventsViewStatus()
     QString appName = isArabicLanguage() ? QString::fromUtf8("ذكر أذان") : QStringLiteral("Thakir Athan");
 
     EventsViewStatus::updateStatus(appName, summary, body, progress, cityName(), preAlert);
+}
+
+bool PrayerManager::hasGps() const
+{
+    return !QGeoPositionInfoSource::availableSources().isEmpty();
+}
+
+void PrayerManager::ensureGpsSource()
+{
+    if (m_gpsSource) return;
+    m_gpsSource = QGeoPositionInfoSource::createDefaultSource(this);
+    if (!m_gpsSource) {
+        qWarning() << "[PrayerManager GPS] No default QGeoPositionInfoSource available";
+        return;
+    }
+    m_gpsSource->setPreferredPositioningMethods(QGeoPositionInfoSource::AllPositioningMethods);
+    m_gpsSource->setUpdateInterval(1000);
+
+    connect(m_gpsSource, &QGeoPositionInfoSource::positionUpdated, this, [this](const QGeoPositionInfo &info) {
+        if (!m_isGpsLocating || !info.isValid() || !info.coordinate().isValid()) return;
+        const QGeoCoordinate c = info.coordinate();
+        const double alt = (c.type() == QGeoCoordinate::Coordinate3D) ? c.altitude() : 0.0;
+        const float acc = info.hasAttribute(QGeoPositionInfo::HorizontalAccuracy)
+                          ? static_cast<float>(info.attribute(QGeoPositionInfo::HorizontalAccuracy))
+                          : 50.0f;
+        qDebug() << "[PrayerManager GPS] Fix updated:" << c.latitude() << c.longitude() << "acc:" << acc;
+        handleGpsFix(c.latitude(), c.longitude(), alt, acc);
+    });
+
+    connect(m_gpsSource,
+            static_cast<void (QGeoPositionInfoSource::*)(QGeoPositionInfoSource::Error)>(&QGeoPositionInfoSource::error),
+            this, [this](QGeoPositionInfoSource::Error err) {
+        if (err == QGeoPositionInfoSource::NoError || !m_isGpsLocating) return;
+        qWarning() << "[PrayerManager GPS] Position error:" << err;
+        if (m_gpsTimeoutTimer) m_gpsTimeoutTimer->stop();
+        if (m_gpsSource) m_gpsSource->stopUpdates();
+        m_isGpsLocating = false;
+        m_pendingGpsAutoSelect = false;
+        emit gpsLocatingChanged();
+        if (err == QGeoPositionInfoSource::AccessError) {
+            emit gpsLocationError(2, QStringLiteral("Location permission was denied."));
+        } else if (err == QGeoPositionInfoSource::ClosedError) {
+            emit gpsLocationError(3, QStringLiteral("Location services are disabled."));
+        } else {
+            emit gpsLocationError(5, QStringLiteral("GPS location failed."));
+        }
+    });
+
+    connect(m_gpsSource, &QGeoPositionInfoSource::updateTimeout, this, [this]() {
+        if (!m_isGpsLocating) return;
+        qWarning() << "[PrayerManager GPS] Source updateTimeout received";
+        if (m_gpsTimeoutTimer && m_gpsTimeoutTimer->isActive()) {
+            m_gpsTimeoutTimer->stop();
+        }
+        if (m_gpsSource) {
+            m_gpsSource->stopUpdates();
+            const QGeoPositionInfo fallback = m_gpsSource->lastKnownPosition(false);
+            if (fallback.isValid() && fallback.coordinate().isValid()) {
+                const QGeoCoordinate c = fallback.coordinate();
+                const double alt = (c.type() == QGeoCoordinate::Coordinate3D) ? c.altitude() : 0.0;
+                const float acc = fallback.hasAttribute(QGeoPositionInfo::HorizontalAccuracy)
+                                  ? static_cast<float>(fallback.attribute(QGeoPositionInfo::HorizontalAccuracy))
+                                  : 50.0f;
+                handleGpsFix(c.latitude(), c.longitude(), alt, acc);
+                return;
+            }
+        }
+        m_isGpsLocating = false;
+        m_pendingGpsAutoSelect = false;
+        emit gpsLocatingChanged();
+        emit gpsLocationError(4, QStringLiteral("Location request timed out. Please check GPS reception."));
+    });
+}
+
+void PrayerManager::requestGpsLocation(bool autoSelect)
+{
+    m_pendingGpsAutoSelect = autoSelect;
+    if (m_isGpsLocating) return;
+
+    ensureGpsSource();
+    if (!m_gpsSource) {
+        emit gpsLocationError(1, QStringLiteral("GPS is not available on this device."));
+        return;
+    }
+
+    m_isGpsLocating = true;
+    emit gpsLocatingChanged();
+
+    // Use a fresh last-known position (< 2 min old and <= 100 m accuracy) immediately, matching Thakir_Android.
+    const QGeoPositionInfo last = m_gpsSource->lastKnownPosition(false);
+    if (last.isValid() && last.coordinate().isValid() && last.timestamp().isValid()) {
+        const qint64 ageMs = last.timestamp().msecsTo(QDateTime::currentDateTimeUtc());
+        const bool goodAcc = last.hasAttribute(QGeoPositionInfo::HorizontalAccuracy)
+                             && last.attribute(QGeoPositionInfo::HorizontalAccuracy) <= 100.0;
+        if (ageMs >= 0 && ageMs < 120000 && goodAcc) {
+            const QGeoCoordinate c = last.coordinate();
+            const double alt = (c.type() == QGeoCoordinate::Coordinate3D) ? c.altitude() : 0.0;
+            const float acc = static_cast<float>(last.attribute(QGeoPositionInfo::HorizontalAccuracy));
+            qDebug() << "[PrayerManager GPS] Using fresh last-known fix age(s):" << (ageMs / 1000) << "acc:" << acc;
+            handleGpsFix(c.latitude(), c.longitude(), alt, acc);
+            return;
+        }
+    }
+
+    if (m_gpsTimeoutTimer) {
+        m_gpsTimeoutTimer->start(15000);
+    }
+    qDebug() << "[PrayerManager GPS] Starting position updates";
+    m_gpsSource->startUpdates();
+}
+
+void PrayerManager::cancelGpsLocation()
+{
+    m_pendingGpsAutoSelect = false;
+    if (m_gpsTimeoutTimer) {
+        m_gpsTimeoutTimer->stop();
+    }
+    if (m_gpsReverseReply) {
+        QNetworkReply *reply = m_gpsReverseReply;
+        m_gpsReverseReply = nullptr;
+        reply->disconnect(this);
+        reply->abort();
+        reply->deleteLater();
+    }
+    if (m_gpsSource) {
+        m_gpsSource->stopUpdates();
+    }
+    if (m_isGpsLocating) {
+        m_isGpsLocating = false;
+        emit gpsLocatingChanged();
+    }
+}
+
+void PrayerManager::openLocationSettings()
+{
+    QDBusInterface iface(QStringLiteral("com.jolla.settings"),
+                         QStringLiteral("/com/jolla/settings/ui"),
+                         QStringLiteral("com.jolla.settings.ui"),
+                         QDBusConnection::sessionBus());
+    if (iface.isValid()) {
+        iface.asyncCall(QStringLiteral("showPage"), QStringLiteral("system_settings/connectivity/location"));
+    }
+}
+
+void PrayerManager::handleGpsFix(double latitude, double longitude, double altitude, float accuracy)
+{
+    if (m_gpsTimeoutTimer) {
+        m_gpsTimeoutTimer->stop();
+    }
+    if (m_gpsSource) {
+        m_gpsSource->stopUpdates();
+    }
+
+    if (!m_pendingGpsAutoSelect) {
+        m_isGpsLocating = false;
+        emit gpsLocatingChanged();
+        emit gpsLocationReceived(latitude, longitude, altitude, accuracy);
+        return;
+    }
+
+    reverseGeocodeForGps(latitude, longitude, altitude, accuracy);
+}
+
+void PrayerManager::reverseGeocodeForGps(double latitude, double longitude, double altitude, float accuracy)
+{
+    auto finishAutoSelect = [this, latitude, longitude, altitude, accuracy](const QString &city,
+                                                                            const QString &country,
+                                                                            const QString &countryCode) {
+        if (!m_pendingGpsAutoSelect) return;
+        m_pendingGpsAutoSelect = false;
+
+        QString finalName = city.trimmed();
+        if (finalName.isEmpty()) {
+            finalName = isArabicLanguage() ? QString::fromUtf8("موقعي (GPS)") : QStringLiteral("My Location (GPS)");
+        }
+        const QString finalCountry = country.trimmed();
+        const QString finalCode = countryCode.trimmed().toUpper();
+        const QString tzId = QString::fromUtf8(QTimeZone::systemTimeZoneId());
+
+        m_isGpsLocating = false;
+        emit gpsLocatingChanged();
+        selectCity(finalName, finalCountry, latitude, longitude, tzId, finalCode);
+        emit gpsLocationReceived(latitude, longitude, altitude, accuracy);
+    };
+
+    if (!isOnline()) {
+        finishAutoSelect(QString(), QString(), QString());
+        return;
+    }
+
+    if (!m_gpsNam) {
+        m_gpsNam = new QNetworkAccessManager(this);
+    }
+
+    QUrl url(QStringLiteral("https://nominatim.openstreetmap.org/reverse"));
+    QUrlQuery q;
+    q.addQueryItem(QStringLiteral("lat"), QString::number(latitude, 'f', 6));
+    q.addQueryItem(QStringLiteral("lon"), QString::number(longitude, 'f', 6));
+    q.addQueryItem(QStringLiteral("format"), QStringLiteral("json"));
+    q.addQueryItem(QStringLiteral("addressdetails"), QStringLiteral("1"));
+    q.addQueryItem(QStringLiteral("zoom"), QStringLiteral("10"));
+
+    QString lang = effectiveLanguage().trimmed().toLower();
+    if (!lang.isEmpty()) {
+        q.addQueryItem(QStringLiteral("accept-language"), lang);
+    }
+    url.setQuery(q);
+
+    QNetworkRequest req(url);
+    req.setRawHeader("User-Agent", "harbour-thakir/3.7.1 (Sailfish OS; Prayer Times App)");
+
+    QNetworkReply *reply = m_gpsNam->get(req);
+    m_gpsReverseReply = reply;
+
+    QTimer *reqTimer = new QTimer(reply);
+    reqTimer->setSingleShot(true);
+    reqTimer->start(6000);
+    connect(reqTimer, &QTimer::timeout, reply, [reply]() {
+        if (reply->isRunning()) reply->abort();
+    });
+
+    connect(reply, &QNetworkReply::finished, this, [this, reply, finishAutoSelect]() {
+        if (m_gpsReverseReply == reply) {
+            m_gpsReverseReply = nullptr;
+        }
+        const QNetworkReply::NetworkError err = reply->error();
+        const QByteArray data = reply->readAll();
+        reply->deleteLater();
+
+        if (!m_pendingGpsAutoSelect) return;
+
+        QString city;
+        QString country;
+        QString countryCode;
+        if (err == QNetworkReply::NoError) {
+            const QJsonDocument doc = QJsonDocument::fromJson(data);
+            if (doc.isObject()) {
+                const QJsonObject addr = doc.object().value(QStringLiteral("address")).toObject();
+                city = addr.value(QStringLiteral("city")).toString();
+                if (city.isEmpty()) city = addr.value(QStringLiteral("town")).toString();
+                if (city.isEmpty()) city = addr.value(QStringLiteral("village")).toString();
+                if (city.isEmpty()) city = addr.value(QStringLiteral("county")).toString();
+                if (city.isEmpty()) city = addr.value(QStringLiteral("state")).toString();
+                country = addr.value(QStringLiteral("country")).toString();
+                countryCode = addr.value(QStringLiteral("country_code")).toString().toUpper();
+            }
+        }
+        finishAutoSelect(city, country, countryCode);
+    });
 }
 
 

@@ -43,10 +43,11 @@ Page {
             SectionHeader { text: qsTr("Silent mode during prayer") }
 
             Label {
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                 color: Theme.secondaryColor
                 text: qsTr("Automatically switch the phone to Silent for a while during prayer, then switch back. A beep confirms each switch.")
             }
@@ -128,10 +129,11 @@ Page {
             SectionHeader { text: qsTr("Friday prayer silent mode") }
 
             Label {
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                 color: Theme.secondaryColor
                 text: qsTr("Only on Fridays: automatically switch the phone to Silent before Friday athan and keep it silent after Friday athan.")
             }

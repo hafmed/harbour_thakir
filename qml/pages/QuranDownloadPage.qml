@@ -24,24 +24,10 @@ Page {
     property int audioCount: quranManager.getDownloadedAudioCount(quranManager.selectedReciterId)
     property var audioSize: quranManager.getAudioCacheSize(quranManager.selectedReciterId)
 
-    function getSortedReciters() {
-        var list = quranManager.getAvailableReciters()
-        list.sort(function(a, b) {
-            var fa = quranManager.isReciterFavorite(a.id)
-            var fb = quranManager.isReciterFavorite(b.id)
-            if (fa !== fb) return fa ? -1 : 1
-            return 0
-        })
-        return list
-    }
-
-    property var recitersList: getSortedReciters()
-    property var surahsList: []
     property int initialSurah: 1
     property int selectedSurahToDownload: (initialSurah > 0 && initialSurah <= 114) ? initialSurah : 1
 
     function refreshStats() {
-        recitersList = getSortedReciters()
         pagesCount = quranManager.getDownloadedPagesCount(quranManager.riwayah)
         pagesSize = quranManager.getPagesCacheSize(quranManager.riwayah)
         tajweedSdCount = quranManager.getDownloadedTajweedPagesCount(quranManager.riwayah, false)
@@ -57,7 +43,6 @@ Page {
     }
 
     Component.onCompleted: {
-        surahsList = quranManager.getSurahs()
         if (initialSurah > 0 && initialSurah <= 114) {
             selectedSurahToDownload = initialSurah
         }
@@ -66,18 +51,22 @@ Page {
 
     Connections {
         target: quranManager
-        onRiwayahChanged: {
-            surahsList = quranManager.getSurahs()
-            refreshStats()
-        }
+        onRiwayahChanged: refreshStats()
         onReciterChanged: refreshStats()
-        onBulkPagesProgressChanged: refreshStats()
-        onBulkTajweedPagesProgressChanged: refreshStats()
-        onBulkAlgeriaPagesProgressChanged: refreshStats()
+        onBulkPagesProgressChanged: {
+            if (!quranManager.isDownloadingPages) refreshStats()
+        }
+        onBulkTajweedPagesProgressChanged: {
+            if (!quranManager.isDownloadingTajweedPages) refreshStats()
+        }
+        onBulkAlgeriaPagesProgressChanged: {
+            if (!quranManager.isDownloadingAlgeriaPages) refreshStats()
+        }
         onAlgeriaModeChanged: refreshStats()
         onTajweedHdModeChanged: refreshStats()
-        onAudioDownloadProgressChanged: refreshStats()
-        onPageCached: refreshStats()
+        onAudioDownloadProgressChanged: {
+            if (!quranManager.isDownloadingAudio) refreshStats()
+        }
         onOnlineStateChanged: refreshStats()
     }
 
@@ -130,10 +119,11 @@ Page {
                     }
 
                     Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                         width: parent.width - Theme.iconSizeMedium - Theme.paddingMedium
                         anchors.verticalCenter: parent.verticalCenter
                         wrapMode: Text.Wrap
-                        font.pixelSize: Theme.fontSizeSmall
+                        font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                         font.bold: true
                         color: "#ff5555"
                         text: isRtl
@@ -148,11 +138,12 @@ Page {
                 width: parent.width
                 height: infoText.paintedHeight + Theme.paddingMedium * 2
                 radius: Theme.paddingSmall
-                color: Theme.rgba(Theme.highlightBackgroundColor, 0.15)
-                border.color: Theme.rgba(Theme.highlightColor, 0.3)
+                color: Theme.rgba(prayerManager.accentColor, 0.15)
+                border.color: Theme.rgba(prayerManager.accentColor, 0.3)
                 border.width: 1
 
                 Label {
+                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                     id: infoText
                     anchors {
                         left: parent.left
@@ -161,7 +152,7 @@ Page {
                         margins: Theme.paddingMedium
                     }
                     wrapMode: Text.Wrap
-                    font.pixelSize: Theme.fontSizeExtraSmall
+                    font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                     color: Theme.secondaryColor
                     text: isRtl
                           ? "• يمكنك استخدام التطبيق مباشرة عبر الإنترنت (أونلاين) حيث يتم حفظ الصفحات والتلاوات المستمع إليها تلقائياً في جهازك.\n• أو يمكنك هنا تحميل الصفحات والتلاوات كاملة بضغطة واحدة لاستخدام التطبيق دون اتصال (أوفلاين) في أي وقت."
@@ -203,8 +194,8 @@ Page {
                 width: parent.width
                 height: pagesCol.height + Theme.paddingMedium * 2
                 radius: Theme.paddingSmall
-                color: Theme.rgba(Theme.highlightBackgroundColor, 0.1)
-                border.color: Theme.rgba(Theme.highlightColor, 0.25)
+                color: Theme.rgba(prayerManager.accentColor, 0.1)
+                border.color: Theme.rgba(prayerManager.accentColor, 0.25)
                 border.width: 1
 
                 Column {
@@ -216,18 +207,23 @@ Page {
                     Row {
                         width: parent.width
                         spacing: Theme.paddingSmall
+                        layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
 
                         Label {
+                            id: pagesStatusLbl
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             text: isRtl ? "الحالة:" : qsTr("Status:")
                             font.bold: true
-                            font.pixelSize: Theme.fontSizeSmall
-                            color: Theme.highlightColor
+                            font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                            color: prayerManager.accentColor
                         }
 
                         Label {
-                            width: parent.width - 80
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                            width: Math.max(0, parent.width - pagesStatusLbl.width - parent.spacing)
                             wrapMode: Text.Wrap
-                            font.pixelSize: Theme.fontSizeSmall
+                            horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
+                            font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                             color: pagesCount >= quranManager.maxPages ? "#4cd964" : (!downloadPage.isOnline ? Theme.secondaryColor : Theme.primaryColor)
                             text: {
                                 var tot = quranManager.maxPages
@@ -264,13 +260,14 @@ Page {
                     }
 
                     // Download and Delete buttons
-                    Row {
+                    Column {
                         width: parent.width
-                        spacing: Theme.paddingMedium
+                        spacing: Theme.paddingSmall
                         visible: !quranManager.isDownloadingPages
 
                         Button {
-                            preferredWidth: (parent.width - Theme.paddingMedium) / (pagesCount > 0 ? 2 : 1)
+                            width: parent.width
+                            preferredWidth: parent.width
                             text: isRtl
                                   ? (pagesCount >= quranManager.maxPages ? "إعادة فحص وتحديث" : ("تحميل كل الصفحات (" + prayerManager.formatDigits(quranManager.maxPages.toString()) + ")"))
                                   : (pagesCount >= quranManager.maxPages ? qsTr("Verify & Update") : qsTr("Download All Pages (%1)").arg(prayerManager.formatDigits(quranManager.maxPages.toString())))
@@ -280,7 +277,8 @@ Page {
 
                         Button {
                             visible: pagesCount > 0
-                            preferredWidth: (parent.width - Theme.paddingMedium) / 2
+                            width: parent.width
+                            preferredWidth: parent.width
                             text: isRtl ? "حذف الصفحات" : qsTr("Clear Pages")
                             onClicked: {
                                 remorse.execute(
@@ -303,8 +301,8 @@ Page {
                 visible: quranManager.riwayah === 1
                 width: parent.width
                 radius: 12
-                color: Theme.rgba(Theme.highlightBackgroundColor, 0.1)
-                border.color: Theme.rgba(Theme.highlightColor, 0.25)
+                color: Theme.rgba(prayerManager.accentColor, 0.1)
+                border.color: Theme.rgba(prayerManager.accentColor, 0.25)
                 border.width: 1
                 height: hafsTajweedCardCol.height + Theme.paddingLarge * 2
 
@@ -320,30 +318,34 @@ Page {
                         layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
 
                         Label {
+                            id: hafsTajweedEmoji
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             text: "✨"
-                            font.pixelSize: Theme.fontSizeLarge
+                            font.pixelSize: Math.round(Theme.fontSizeLarge * prayerManager.fontScale)
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
                         Column {
-                            width: parent.width - 60
+                            width: Math.max(0, parent.width - hafsTajweedEmoji.width - parent.spacing)
                             spacing: 4
 
                             Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                 width: parent.width
                                 wrapMode: Text.Wrap
                                 text: isRtl
                                       ? "مصحف التجويد الملون المتجهي (حفص عن عاصم)"
                                       : qsTr("Vector Colored Tajweed Mushaf (Hafs)")
                                 font.bold: true
-                                font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.highlightColor
+                                font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                                color: prayerManager.accentColor
                             }
 
                             Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                 width: parent.width
                                 wrapMode: Text.Wrap
-                                font.pixelSize: Theme.fontSizeExtraSmall
+                                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                                 color: Theme.secondaryColor
                                 text: isRtl
                                       ? "مصحف التجويد برواية حفص عن عاصم مدمج بالكامل بتقنية المتجهات فائقة الدقة (Vector Typography) مع خط مجمع الملك فهد العثماني، ويعمل في العرض النصي بدقة غير محدودة وبدون حاجة لتحميل أي ملفات (0 ميغابايت)."
@@ -357,7 +359,7 @@ Page {
                         text: quranManager.tajweedMode && quranManager.viewMode === 0
                               ? (isRtl ? "✓ نمط التجويد المتجهي مفعّل" : qsTr("✓ Vector Tajweed Active"))
                               : (isRtl ? "تفعيل نمط التجويد المتجهي لحفص" : qsTr("Enable Vector Tajweed for Hafs"))
-                        color: (quranManager.tajweedMode && quranManager.viewMode === 0) ? Theme.highlightColor : Theme.primaryColor
+                        color: (quranManager.tajweedMode && quranManager.viewMode === 0) ? prayerManager.accentColor : Theme.primaryColor
                         onClicked: {
                             quranManager.tajweedMode = true
                             quranManager.viewMode = 0
@@ -373,8 +375,8 @@ Page {
                 visible: quranManager.isTajweedMushafAvailable(quranManager.riwayah)
                 width: parent.width
                 radius: 12
-                color: Theme.rgba(Theme.highlightBackgroundColor, 0.1)
-                border.color: Theme.rgba(Theme.highlightColor, 0.25)
+                color: Theme.rgba(prayerManager.accentColor, 0.1)
+                border.color: Theme.rgba(prayerManager.accentColor, 0.25)
                 border.width: 1
                 height: tajweedCardCol.height + Theme.paddingLarge * 2
 
@@ -390,30 +392,34 @@ Page {
                         layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
 
                         Label {
+                            id: warshTajweedEmoji
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             text: "📖"
-                            font.pixelSize: Theme.fontSizeLarge
+                            font.pixelSize: Math.round(Theme.fontSizeLarge * prayerManager.fontScale)
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
                         Column {
-                            width: parent.width - 60
+                            width: Math.max(0, parent.width - warshTajweedEmoji.width - parent.spacing)
                             spacing: 4
 
                             Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                 width: parent.width
                                 wrapMode: Text.Wrap
                                 text: isRtl
                                       ? "مصحف التجويد الملون (طبعة دار المعرفة)"
                                       : qsTr("Colored Tajweed Mushaf (Dar Al-Ma'rifah)")
                                 font.bold: true
-                                font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.highlightColor
+                                font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                                color: prayerManager.accentColor
                             }
 
                             Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                 width: parent.width
                                 wrapMode: Text.Wrap
-                                font.pixelSize: Theme.fontSizeExtraSmall
+                                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                                 color: Theme.secondaryColor
                                 text: isRtl
                                       ? "صفحات مصحف التجويد برواية ورش عن نافع ملونة حسب أحكام التجويد المعتمدة."
@@ -449,16 +455,20 @@ Page {
                         layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
 
                         Label {
+                            id: tajweedStatusIcon
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             text: tajweedPagesCount >= 604 ? "✓" : "⬇"
                             font.bold: true
-                            font.pixelSize: Theme.fontSizeSmall
-                            color: Theme.highlightColor
+                            font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                            color: prayerManager.accentColor
                         }
 
                         Label {
-                            width: parent.width - 80
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                            width: Math.max(0, parent.width - tajweedStatusIcon.width - parent.spacing)
                             wrapMode: Text.Wrap
-                            font.pixelSize: Theme.fontSizeSmall
+                            horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
+                            font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                             color: tajweedPagesCount >= 604 ? "#4cd964" : (!downloadPage.isOnline ? Theme.secondaryColor : Theme.primaryColor)
                             text: {
                                 var modeName = quranManager.tajweedHdMode ? "HD" : "SD"
@@ -475,9 +485,10 @@ Page {
 
                     // Dual-Resolution Summary Note
                     Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                         width: parent.width
                         wrapMode: Text.Wrap
-                        font.pixelSize: Theme.fontSizeTiny
+                        font.pixelSize: Math.round(Theme.fontSizeTiny * prayerManager.fontScale)
                         color: Theme.secondaryColor
                         text: isRtl
                               ? ("• الدقة القياسية (SD): " + prayerManager.formatDigits(tajweedSdCount.toString()) + " / " + prayerManager.formatDigits("604") + " (" + quranManager.formatFileSize(tajweedSdSize) + ")\n"
@@ -510,13 +521,14 @@ Page {
                     }
 
                     // Download and Delete buttons
-                    Row {
+                    Column {
                         width: parent.width
-                        spacing: Theme.paddingMedium
+                        spacing: Theme.paddingSmall
                         visible: !quranManager.isDownloadingTajweedPages
 
                         Button {
-                            preferredWidth: (parent.width - Theme.paddingMedium) / (tajweedPagesCount > 0 ? 2 : 1)
+                            width: parent.width
+                            preferredWidth: parent.width
                             text: {
                                 var modeName = quranManager.tajweedHdMode ? "HD" : "SD"
                                  if (tajweedPagesCount >= 604) {
@@ -531,7 +543,8 @@ Page {
 
                         Button {
                             visible: tajweedPagesCount > 0
-                            preferredWidth: (parent.width - Theme.paddingMedium) / 2
+                            width: parent.width
+                            preferredWidth: parent.width
                             text: isRtl ? ("حذف صفحات " + (quranManager.tajweedHdMode ? "HD" : "SD")) : qsTr("Clear %1 Pages").arg(quranManager.tajweedHdMode ? "HD" : "SD")
                             onClicked: {
                                 var isHd = quranManager.tajweedHdMode
@@ -555,8 +568,8 @@ Page {
                 visible: quranManager.isAlgeriaMushafAvailable(quranManager.riwayah)
                 width: parent.width
                 radius: 12
-                color: Theme.rgba(Theme.highlightBackgroundColor, 0.1)
-                border.color: Theme.rgba(Theme.highlightColor, 0.25)
+                color: Theme.rgba(prayerManager.accentColor, 0.1)
+                border.color: Theme.rgba(prayerManager.accentColor, 0.25)
                 border.width: 1
                 height: algeriaCardCol.height + Theme.paddingLarge * 2
 
@@ -572,30 +585,34 @@ Page {
                         layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
 
                         Label {
+                            id: algeriaFlagEmoji
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             text: "🇩🇿"
-                            font.pixelSize: Theme.fontSizeLarge
+                            font.pixelSize: Math.round(Theme.fontSizeLarge * prayerManager.fontScale)
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
                         Column {
-                            width: parent.width - 60
+                            width: Math.max(0, parent.width - algeriaFlagEmoji.width - parent.spacing)
                             spacing: 4
 
                             Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                 width: parent.width
                                 wrapMode: Text.Wrap
                                 text: isRtl
                                       ? "مصحف الجزائر (طبعة وزارة الشؤون الدينية)"
                                       : qsTr("Algerian Mushaf (Ministry of Religious Affairs)")
                                 font.bold: true
-                                font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.highlightColor
+                                font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                                color: prayerManager.accentColor
                             }
 
                             Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                 width: parent.width
                                 wrapMode: Text.Wrap
-                                font.pixelSize: Theme.fontSizeExtraSmall
+                                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                                 color: Theme.secondaryColor
                                 text: isRtl
                                       ? ("مصحف الجزائر الشريف برواية ورش بخط د. محمد سعيد شريفي (" + prayerManager.formatDigits("706") + " صفحة أصيلة بدقة عالية).")
@@ -627,16 +644,20 @@ Page {
                         layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
 
                         Label {
+                            id: algeriaStatusIcon
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             text: algeriaPagesCount >= 706 ? "✓" : "⬇"
                             font.bold: true
-                            font.pixelSize: Theme.fontSizeSmall
-                            color: Theme.highlightColor
+                            font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                            color: prayerManager.accentColor
                         }
 
                         Label {
-                            width: parent.width - 80
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                            width: Math.max(0, parent.width - algeriaStatusIcon.width - parent.spacing)
                             wrapMode: Text.Wrap
-                            font.pixelSize: Theme.fontSizeSmall
+                            horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
+                            font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                             color: algeriaPagesCount >= 706 ? "#4cd964" : (!downloadPage.isOnline ? Theme.secondaryColor : Theme.primaryColor)
                             text: {
                                 var base = isRtl
@@ -674,13 +695,14 @@ Page {
                     }
 
                     // Download and Delete buttons
-                    Row {
+                    Column {
                         width: parent.width
-                        spacing: Theme.paddingMedium
+                        spacing: Theme.paddingSmall
                         visible: !quranManager.isDownloadingAlgeriaPages
 
                         Button {
-                            preferredWidth: (parent.width - Theme.paddingMedium) / (algeriaPagesCount > 0 ? 2 : 1)
+                            width: parent.width
+                            preferredWidth: parent.width
                             text: {
                                 if (algeriaPagesCount >= 706) {
                                     return isRtl ? ("إعادة فحص وتحديث (" + prayerManager.formatDigits("706") + ")") : qsTr("Verify & Update (706)")
@@ -694,7 +716,8 @@ Page {
 
                         Button {
                             visible: algeriaPagesCount > 0
-                            preferredWidth: (parent.width - Theme.paddingMedium) / 2
+                            width: parent.width
+                            preferredWidth: parent.width
                             text: isRtl ? "حذف الصفحات" : qsTr("Clear Pages")
                             onClicked: {
                                 remorse.execute(
@@ -717,29 +740,87 @@ Page {
                 text: isRtl ? "التلاوة الصوتية (المصحف الصوتي)" : qsTr("Audio Recitation")
             }
 
-            ComboBox {
-                id: reciterCombo
+            BackgroundItem {
                 width: parent.width
-                label: isRtl ? "القارئ:" : qsTr("Reciter:")
-                currentIndex: {
-                    for (var i = 0; i < recitersList.length; ++i) {
-                        if (recitersList[i].id === quranManager.selectedReciterId) {
-                            return i
-                        }
-                    }
-                    return 0
+                height: Math.max(Theme.itemSizeMedium, reciterCardCol.implicitHeight + Theme.paddingMedium * 2)
+                onClicked: pageStack.push(Qt.resolvedUrl("ReciterPickerDialog.qml"))
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: Theme.paddingSmall
+                    color: Theme.rgba(prayerManager.accentColor, 0.1)
+                    border.color: Theme.rgba(prayerManager.accentColor, 0.25)
+                    border.width: 1
                 }
-                menu: ContextMenu {
-                    Repeater {
-                        model: recitersList
-                        MenuItem {
-                            text: (quranManager.isReciterFavorite(modelData.id) ? "★ " : "")
-                                  + (isRtl ? modelData.name_ar : (modelData.name_en ? modelData.name_en : modelData.name_ar))
-                            onClicked: {
-                                quranManager.setReciter(modelData.id)
-                                refreshStats()
+
+                Row {
+                    anchors {
+                        left: parent.left
+                        right: parent.right
+                        leftMargin: Theme.paddingMedium
+                        rightMargin: Theme.paddingMedium
+                        verticalCenter: parent.verticalCenter
+                    }
+                    spacing: Theme.paddingMedium
+                    layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
+
+                    Icon {
+                        id: reciterSpeakerIcon
+                        source: "image://theme/icon-m-speaker"
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: prayerManager.accentColor
+                    }
+
+                    Column {
+                        id: reciterCardCol
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.max(0, parent.width - reciterSpeakerIcon.width - arrowText.width - parent.spacing * 2)
+
+                        Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                            width: parent.width
+                            wrapMode: Text.Wrap
+                            horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
+                            text: isRtl ? "القارئ الحالي للتحميل والاستماع:" : qsTr("Current Reciter:")
+                            font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
+                            color: Theme.secondaryColor
+                        }
+
+                        Row {
+                            width: parent.width
+                            spacing: 4
+                            layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
+
+                            Image {
+                                visible: quranManager.isReciterFavorite(quranManager.selectedReciterId)
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 14
+                                height: 14
+                                source: "image://theme/icon-s-favorite-selected"
+                                sourceSize: Qt.size(28, 28)
+                                fillMode: Image.PreserveAspectFit
+                            }
+
+                            Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                width: Math.max(0, parent.width - (quranManager.isReciterFavorite(quranManager.selectedReciterId) ? 18 : 0))
+                                text: quranManager.selectedReciterName
+                                font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                                color: Theme.primaryColor
+                                font.bold: true
+                                wrapMode: Text.Wrap
+                                horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                             }
                         }
+                    }
+
+                    Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                        id: arrowText
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: isRtl ? "‹" : "›"
+                        font.pixelSize: Math.round(Theme.fontSizeLarge * prayerManager.fontScale)
+                        color: prayerManager.accentColor
                     }
                 }
             }
@@ -748,8 +829,8 @@ Page {
                 width: parent.width
                 height: audioCol.height + Theme.paddingMedium * 2
                 radius: Theme.paddingSmall
-                color: Theme.rgba(Theme.highlightBackgroundColor, 0.1)
-                border.color: Theme.rgba(Theme.highlightColor, 0.25)
+                color: Theme.rgba(prayerManager.accentColor, 0.1)
+                border.color: Theme.rgba(prayerManager.accentColor, 0.25)
                 border.width: 1
 
                 Column {
@@ -761,18 +842,23 @@ Page {
                     Row {
                         width: parent.width
                         spacing: Theme.paddingSmall
+                        layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
 
                         Label {
+                            id: audioStatusLbl
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             text: isRtl ? "الحالة:" : qsTr("Status:")
                             font.bold: true
-                            font.pixelSize: Theme.fontSizeSmall
-                            color: Theme.highlightColor
+                            font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                            color: prayerManager.accentColor
                         }
 
                         Label {
-                            width: parent.width - 80
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                            width: Math.max(0, parent.width - audioStatusLbl.width - parent.spacing)
                             wrapMode: Text.Wrap
-                            font.pixelSize: Theme.fontSizeSmall
+                            horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
+                            font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                             color: audioCount >= (quranManager.riwayah === 2 ? 6214 : 6236) ? "#4cd964" : (!downloadPage.isOnline ? Theme.secondaryColor : Theme.primaryColor)
                             text: {
                                 var base = isRtl
@@ -823,27 +909,70 @@ Page {
                         spacing: Theme.paddingSmall
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                            width: parent.width
+                            wrapMode: Text.Wrap
+                            horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                             text: isRtl ? "أو تحميل سورة محددة للاستماع أوفلاين:" : qsTr("Or download specific Surah:")
-                            font.pixelSize: Theme.fontSizeExtraSmall
+                            font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                             color: Theme.secondaryColor
                         }
 
                         Row {
                             width: parent.width
                             spacing: Theme.paddingSmall
+                            layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
 
-                            ComboBox {
-                                id: surahCombo
-                                width: parent.width - downloadSurahBtn.width - Theme.paddingSmall
-                                label: isRtl ? "السورة:" : qsTr("Surah:")
-                                currentIndex: Math.max(0, selectedSurahToDownload - 1)
-                                menu: ContextMenu {
-                                    Repeater {
-                                        model: surahsList
-                                        MenuItem {
-                                            text: prayerManager.formatDigits(modelData.number.toString()) + ". " + (isRtl ? modelData.name_ar : modelData.name_en)
-                                            onClicked: selectedSurahToDownload = modelData.number
+                            BackgroundItem {
+                                id: surahBtn
+                                width: Math.max(0, parent.width - downloadSurahBtn.width - parent.spacing)
+                                height: downloadSurahBtn.height
+                                anchors.verticalCenter: parent.verticalCenter
+                                onClicked: {
+                                    var picker = pageStack.push(Qt.resolvedUrl("SurahPickerDialog.qml"), {
+                                        selectedSurah: downloadPage.selectedSurahToDownload
+                                    })
+                                    picker.accepted.connect(function() {
+                                        downloadPage.selectedSurahToDownload = picker.selectedSurah
+                                    })
+                                }
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: Theme.paddingSmall
+                                    color: Theme.rgba(prayerManager.accentColor, 0.1)
+                                    border.color: Theme.rgba(prayerManager.accentColor, 0.25)
+                                    border.width: 1
+                                }
+
+                                Row {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: Theme.paddingMedium
+                                    anchors.rightMargin: Theme.paddingMedium
+                                    spacing: Theme.paddingSmall
+                                    layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
+
+                                    Label {
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: parent.width - sArrow.width - Theme.paddingSmall
+                                        elide: Text.ElideRight
+                                        font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                                        color: Theme.primaryColor
+                                        text: {
+                                            var s = quranManager.getSurah(downloadPage.selectedSurahToDownload)
+                                            if (!s || !s.number) return ""
+                                            return prayerManager.formatDigits(s.number.toString()) + ". " + (isRtl ? s.name_ar : s.name_en)
                                         }
+                                    }
+
+                                    Label {
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                        id: sArrow
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "▼"
+                                        font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
+                                        color: Theme.secondaryColor
                                     }
                                 }
                             }
@@ -851,7 +980,7 @@ Page {
                             Button {
                                 id: downloadSurahBtn
                                 preferredWidth: Theme.buttonWidthSmall
-                                anchors.verticalCenter: surahCombo.verticalCenter
+                                anchors.verticalCenter: parent.verticalCenter
                                 text: isRtl ? "تحميل" : qsTr("Download")
                                 enabled: downloadPage.isOnline && !quranManager.isDownloadingAudio
                                 onClicked: quranManager.startSurahAudioDownload(selectedSurahToDownload, quranManager.selectedReciterId)

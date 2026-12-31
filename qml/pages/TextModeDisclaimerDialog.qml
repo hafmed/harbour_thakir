@@ -32,8 +32,8 @@ Dialog {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 radius: 12
-                color: Theme.rgba(Theme.highlightBackgroundColor, 0.15)
-                border.color: Theme.rgba(Theme.highlightColor, 0.3)
+                color: Theme.rgba(prayerManager.accentColor, 0.15)
+                border.color: Theme.rgba(prayerManager.accentColor, 0.3)
                 border.width: 1
                 height: warningCol.height + 2 * Theme.paddingMedium
 
@@ -52,24 +52,26 @@ Dialog {
                             width: Theme.iconSizeMedium
                             height: Theme.iconSizeMedium
                             anchors.verticalCenter: parent.verticalCenter
-                            color: Theme.highlightColor
+                            color: prayerManager.accentColor
                         }
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             text: isRtl ? "تنبيه هام حول النص القرآني" : qsTr("Important Notice: Quran Text")
-                            font.pixelSize: Theme.fontSizeMedium
+                            font.pixelSize: Math.round(Theme.fontSizeMedium * prayerManager.fontScale)
                             font.bold: true
-                            color: Theme.highlightColor
+                            color: prayerManager.accentColor
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
 
                     Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                         width: parent.width
                         text: isRtl
                               ? "يُخلي مطوّر التطبيق مسؤوليته الكاملة عن أي أخطاء أو تشوهات غير مقصودة قد تطرأ على الرسم الإملائي العثماني أو تموضع علامات الضبط والهمزات والمدود الناتجة عن المعالجة والعرض الآلي للنص القرآني في النمط النصي أو نمط التجويد، وذلك نظراً للمحدودية التقنية لخطوط النظام ومحركات تصيير النصوص."
                               : qsTr("The application developer assumes no responsibility for the automatically generated rendering, diacritics, or typography of the Holy Quran in Text or Tajweed mode, due to technical limitations of system fonts and layout engines.")
-                        font.pixelSize: Theme.fontSizeSmall
+                        font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                         color: Theme.primaryColor
                         wrapMode: Text.Wrap
                         horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
@@ -94,13 +96,14 @@ Dialog {
                     spacing: Theme.paddingMedium
 
                     Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                         width: parent.width
                         text: isRtl
                               ? "✨ إن الرسم الدقيق والمضبوط والمعتمد للقرآن الكريم متوفر بالكامل وبأعلى موثوقية في نمط «صفحات المصحف» المصورة."
                               : qsTr("✨ An accurate, verified, and pristine rendering of the Holy Quran is available in 'Pages of the Mushaf' mode.")
-                        font.pixelSize: Theme.fontSizeSmall
+                        font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                         font.bold: true
-                        color: Theme.highlightColor
+                        color: prayerManager.accentColor
                         wrapMode: Text.Wrap
                         horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                     }

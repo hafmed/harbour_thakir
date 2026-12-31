@@ -30,7 +30,7 @@ Page {
                 width: parent.width
                 height: bannerCol.implicitHeight + Theme.paddingMedium * 2
                 radius: Theme.paddingSmall
-                color: Theme.rgba(Theme.highlightBackgroundColor, 0.12)
+                color: Theme.rgba(prayerManager.accentColor, 0.12)
                 border.color: Theme.rgba("#e0a93b", 0.6)
                 border.width: 1
 
@@ -45,9 +45,10 @@ Page {
                     spacing: Theme.paddingSmall / 2
 
                     Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                         width: parent.width
                         text: eventTitle
-                        font.pixelSize: Theme.fontSizeMedium
+                        font.pixelSize: Math.round(Theme.fontSizeMedium * prayerManager.fontScale)
                         font.bold: true
                         color: "#e0a93b"
                         wrapMode: Text.Wrap
@@ -55,19 +56,21 @@ Page {
                     }
 
                     Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                         width: parent.width
                         text: eventBanner
-                        font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.highlightColor
+                        font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                        color: prayerManager.accentColor
                         wrapMode: Text.Wrap
                         visible: eventBanner.length > 0 && eventBanner !== eventTitle
                         horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                     }
 
                     Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                         width: parent.width
                         text: prayerManager.hijriDate ? (prayerManager.hijriDate + (isRtl ? " هـ" : " H.Y")) : ""
-                        font.pixelSize: Theme.fontSizeExtraSmall
+                        font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                         color: Theme.secondaryColor
                         horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                     }
@@ -80,9 +83,10 @@ Page {
             }
 
             Label {
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                 width: parent.width
                 text: eventContent
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                 color: Theme.primaryColor
                 wrapMode: Text.Wrap
                 lineHeight: 1.25

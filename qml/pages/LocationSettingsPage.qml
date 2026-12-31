@@ -5,6 +5,20 @@ Page {
     id: page
     objectName: "locationSettingsPage"
 
+    onStatusChanged: {
+        if (status === PageStatus.Deactivating || status === PageStatus.Inactive) {
+            if (typeof prayerManager !== "undefined" && prayerManager && prayerManager.isGpsLocating) {
+                prayerManager.cancelGpsLocation()
+            }
+        }
+    }
+
+    Component.onDestruction: {
+        if (typeof prayerManager !== "undefined" && prayerManager && prayerManager.isGpsLocating) {
+            prayerManager.cancelGpsLocation()
+        }
+    }
+
     function formatDigits(str) {
         var _ = prayerManager.useHindiNumerals
         return prayerManager.formatDigits(str)
@@ -17,6 +31,35 @@ Page {
         onHighLatitudeRuleChanged: hlRuleCombo.currentIndex = prayerManager.highLatitudeRule
         onDaylightSavingChanged: dstCombo.currentIndex = prayerManager.daylightSaving
         onAppLanguageChanged: languageCombo.currentIndex = languageCombo.langToIndex(prayerManager.appLanguage)
+        onGpsLocationReceived: {
+            gpsStatusText.text = prayerManager.isArabicLanguage
+                ? ("تم تحديد وحفظ الموقع بنجاح: " + (prayerManager.cityName || ("(" + latitude.toFixed(4) + ", " + longitude.toFixed(4) + ")")))
+                : (qsTr("Location saved: ") + (prayerManager.cityName || ("(" + latitude.toFixed(4) + ", " + longitude.toFixed(4) + ")")))
+            gpsStatusText.color = prayerManager.accentColor
+            openGpsSettingsBtn.visible = false
+        }
+        onGpsLocationError: {
+            if (errorCode === 3) {
+                gpsStatusText.text = prayerManager.isArabicLanguage
+                    ? "خدمات الموقع معطلة في الهاتف. يرجى تفعيل الموقع (GPS)."
+                    : qsTr("Location services are disabled. Please turn on GPS.")
+                openGpsSettingsBtn.visible = true
+            } else if (errorCode === 2) {
+                gpsStatusText.text = prayerManager.isArabicLanguage
+                    ? "تم رفض إذن الوصول إلى الموقع."
+                    : qsTr("Location permission was denied.")
+                openGpsSettingsBtn.visible = false
+            } else if (errorCode === 4) {
+                gpsStatusText.text = prayerManager.isArabicLanguage
+                    ? "انتهت مهلة البحث عن إشارة GPS. يرجى المحاولة في مكان مفتوح."
+                    : qsTr("GPS search timed out. Please try outdoors.")
+                openGpsSettingsBtn.visible = false
+            } else {
+                gpsStatusText.text = errorMessage || (prayerManager.isArabicLanguage ? "تعذر تحديد الموقع عبر GPS" : qsTr("GPS location failed"))
+                openGpsSettingsBtn.visible = false
+            }
+            gpsStatusText.color = "#ff5555"
+        }
     }
 
     SilicaFlickable {
@@ -48,6 +91,121 @@ Page {
                 Button {
                     text: qsTr("Pick on map instead")
                     onClicked: pageStack.push(Qt.resolvedUrl("CityMapPage.qml"))
+                }
+            }
+
+            Item {
+                width: 1
+                height: Theme.paddingSmall
+                visible: gpsButton.visible
+            }
+
+            BackgroundItem {
+                id: gpsButton
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                height: Math.max(Theme.itemSizeSmall, gpsBtnRow.implicitHeight + Theme.paddingMedium * 1.4)
+                visible: prayerManager.hasGps
+                enabled: !prayerManager.isGpsLocating
+                opacity: enabled ? 1.0 : 0.55
+                onClicked: {
+                    gpsStatusText.text = ""
+                    openGpsSettingsBtn.visible = false
+                    prayerManager.requestGpsLocation(true)
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: Theme.paddingSmall
+                    color: gpsButton.highlighted ? Theme.rgba(prayerManager.accentColor, 0.28) : Theme.rgba(prayerManager.accentColor, 0.14)
+                    border.color: prayerManager.accentColor
+                    border.width: 1
+                }
+
+                Row {
+                    id: gpsBtnRow
+                    anchors {
+                        left: parent.left
+                        right: parent.right
+                        leftMargin: Theme.paddingMedium
+                        rightMargin: Theme.paddingMedium
+                        verticalCenter: parent.verticalCenter
+                    }
+                    spacing: Theme.paddingSmall
+                    layoutDirection: prayerManager.isArabicLanguage ? Qt.RightToLeft : Qt.LeftToRight
+
+                    Icon {
+                        id: gpsBtnIcon
+                        width: Theme.iconSizeSmall
+                        height: Theme.iconSizeSmall
+                        sourceSize: Qt.size(Theme.iconSizeSmall, Theme.iconSizeSmall)
+                        source: Qt.resolvedUrl("../icons/ic_gps.svg")
+                        color: prayerManager.accentColor
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                        width: Math.max(0, parent.width - gpsBtnIcon.width - parent.spacing)
+                        horizontalAlignment: Text.AlignHCenter
+                        text: prayerManager.isArabicLanguage ? "تحديد الموقع عبر GPS" : qsTr("Locate via GPS")
+                        font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                        font.bold: true
+                        color: prayerManager.accentColor
+                        maximumLineCount: 1
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: Theme.fontSizeTiny
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+            }
+
+            Column {
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: Theme.paddingSmall
+                visible: prayerManager.isGpsLocating || (gpsStatusText.text && gpsStatusText.text.length > 0)
+
+                Item { width: 1; height: Theme.paddingSmall / 2 }
+
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: Theme.paddingMedium
+                    visible: prayerManager.isGpsLocating
+                    layoutDirection: prayerManager.isArabicLanguage ? Qt.RightToLeft : Qt.LeftToRight
+
+                    BusyIndicator {
+                        running: prayerManager.isGpsLocating
+                        size: BusyIndicatorSize.Small
+                    }
+                    Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                        text: prayerManager.isArabicLanguage ? "جارٍ تحديد الموقع عبر GPS…" : qsTr("Acquiring GPS location…")
+                        color: prayerManager.accentColor
+                        font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+
+                Label {
+                    id: gpsStatusText
+                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                    color: Theme.secondaryColor
+                    visible: text.length > 0
+                }
+
+                Button {
+                    id: openGpsSettingsBtn
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    preferredWidth: Theme.buttonWidthMedium
+                    text: prayerManager.isArabicLanguage ? "فتح إعدادات الموقع" : qsTr("Open location settings")
+                    visible: false
+                    onClicked: prayerManager.openLocationSettings()
                 }
             }
 
@@ -215,10 +373,11 @@ Page {
             SectionHeader { text: qsTr("Compass calibration") }
 
             Label {
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                 color: Theme.secondaryColor
                 text: formatDigits(qsTr("Fine-tune the compass heading offset (±30°) to correct for local magnetic declination or device sensor bias."))
             }

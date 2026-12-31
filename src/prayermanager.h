@@ -13,6 +13,9 @@ class QQmlEngine;
 class QTranslator;
 class QCoreApplication;
 class QTimer;
+class QGeoPositionInfoSource;
+class QNetworkAccessManager;
+class QNetworkReply;
 
 // Central backend object exposed to QML as context property "prayerManager".
 // It is instantiated both by the normal GUI process and by the headless
@@ -42,6 +45,7 @@ class PrayerManager : public QObject
     Q_PROPERTY(bool showImsakAlways READ showImsakAlways WRITE setShowImsakAlways NOTIFY showImsakAlwaysChanged)
     Q_PROPERTY(QVariantMap enabledPrayers READ enabledPrayers NOTIFY enabledChanged)
     Q_PROPERTY(Geocoder *geocoder READ geocoder CONSTANT)
+    Q_PROPERTY(bool isOnline READ isOnline NOTIFY onlineStateChanged)
     Q_PROPERTY(QVariantList favorites READ favorites NOTIFY favoritesChanged)
     Q_PROPERTY(QString activeFavoriteId READ activeFavoriteId NOTIFY activeFavoriteChanged)
     Q_PROPERTY(QString activeFavoriteName READ activeFavoriteName NOTIFY activeFavoriteChanged)
@@ -55,6 +59,8 @@ class PrayerManager : public QObject
     Q_PROPERTY(QString qiblaCompassDirection READ qiblaCompassDirection NOTIFY cityChanged)
     Q_PROPERTY(double latitude READ latitude NOTIFY cityChanged)
     Q_PROPERTY(double longitude READ longitude NOTIFY cityChanged)
+    Q_PROPERTY(bool hasGps READ hasGps NOTIFY hasGpsChanged)
+    Q_PROPERTY(bool isGpsLocating READ isGpsLocating NOTIFY gpsLocatingChanged)
     Q_PROPERTY(int compassCalibration READ compassCalibration WRITE setCompassCalibration NOTIFY compassCalibrationChanged)
     Q_PROPERTY(double sunBearing READ sunBearing NOTIFY celestialPositionsChanged)
     Q_PROPERTY(double sunAltitude READ sunAltitude NOTIFY celestialPositionsChanged)
@@ -76,6 +82,10 @@ class PrayerManager : public QObject
     Q_PROPERTY(int homeLayout READ homeLayout WRITE setHomeLayout NOTIFY homeLayoutChanged)
     Q_PROPERTY(int backgroundImage READ backgroundImage WRITE setBackgroundImage NOTIFY backgroundImageChanged)
     Q_PROPERTY(double backgroundOpacity READ backgroundOpacity WRITE setBackgroundOpacity NOTIFY backgroundOpacityChanged)
+    Q_PROPERTY(QString accentColor READ accentColor WRITE setAccentColor NOTIFY accentColorChanged)
+    Q_PROPERTY(double fontScale READ fontScale WRITE setFontScale NOTIFY fontScaleChanged)
+    Q_PROPERTY(QString arabicFont READ arabicFont WRITE setArabicFont NOTIFY arabicFontChanged)
+    Q_PROPERTY(QString arabicFontFamily READ arabicFontFamily NOTIFY arabicFontChanged)
     Q_PROPERTY(QString dailyWisdom READ dailyWisdom NOTIFY timesChanged)
     Q_PROPERTY(bool hasIslamicEvent READ hasIslamicEvent NOTIFY timesChanged)
     Q_PROPERTY(QString islamicEventTitle READ islamicEventTitle NOTIFY timesChanged)
@@ -101,12 +111,15 @@ class PrayerManager : public QObject
 
 public:
     explicit PrayerManager(QObject *parent = nullptr);
+    virtual ~PrayerManager();
 
-    QString appVersion() const { return QStringLiteral("3.5.9-1"); }
+    QString appVersion() const { return QStringLiteral("3.7.1-1"); }
     QString osVersion() const;
     QString buildDate() const;
     QString cityName() const;
     QString countryName() const;
+    QString countryCode() const { return m_countryCode; }
+    QString timezoneId() const { return m_tzId; }
     bool hasCity() const;
     double latitude() const { return m_lat; }
     double longitude() const { return m_lon; }
@@ -144,6 +157,13 @@ public:
     void setBackgroundImage(int index);
     double backgroundOpacity() const;
     void setBackgroundOpacity(double opacity);
+    QString accentColor() const;
+    void setAccentColor(const QString &color);
+    double fontScale() const;
+    void setFontScale(double scale);
+    QString arabicFont() const;
+    void setArabicFont(const QString &fontKey);
+    QString arabicFontFamily() const;
     int daylightSaving() const { return m_daylightSaving; }
     void setDaylightSaving(int mode);
     bool isDaylightSavingActive() const;
@@ -169,8 +189,13 @@ public:
     QString nextPrayerTime() const;
     bool isNextPrayerTomorrow() const;
     QString hijriDate() const;
+    Q_INVOKABLE QString hijriDateForDate(const QDate &date) const;
     QVariantMap enabledPrayers() const;
     Geocoder *geocoder();
+    Q_INVOKABLE bool isOnline() const;
+    Q_INVOKABLE bool checkOnlineStatus();
+    Q_INVOKABLE void searchCity(const QString &cityName, const QString &lang = QString());
+    Q_INVOKABLE void reverseSearchCity(double latitude, double longitude);
 
     Q_INVOKABLE void selectCity(const QString &name, const QString &country,
                                  double latitude, double longitude,
@@ -178,7 +203,9 @@ public:
     Q_INVOKABLE void setPrayerEnabled(const QString &prayer, bool enabled);
     Q_INVOKABLE bool prayerEnabled(const QString &prayer) const;
     Q_INVOKABLE void setAthanSound(const QString &prayer, const QString &filePath);
+    Q_INVOKABLE QString defaultAthanSound(const QString &prayer) const;
     Q_INVOKABLE QString athanSound(const QString &prayer) const;
+    Q_INVOKABLE QString getPlayableSoundUrl(const QString &soundPath) const;
     // Lists .ogg files under /usr/share/harbour-thakir/sounds/ as
     // {"name": <display name>, "path": <full path>} entries, for the
     // Settings page's per-prayer sound picker.
@@ -233,6 +260,7 @@ public:
     Q_INVOKABLE QStringList morningAthkarAudioPaths() const;
     Q_INVOKABLE QStringList eveningAthkarAudioPaths() const;
     Q_INVOKABLE QString resolveAthkarPath(const QString &relPath) const;
+    Q_INVOKABLE QVariantList getFortyNawawiList() const;
 
     Q_INVOKABLE bool showInEventsView() const;
     Q_INVOKABLE void setShowInEventsView(bool enabled);
@@ -272,6 +300,12 @@ public:
     Q_INVOKABLE void setImsakMinutes(int mins);
     Q_INVOKABLE bool showImsakAlways() const;
     Q_INVOKABLE void setShowImsakAlways(bool always);
+
+    Q_INVOKABLE bool hasGps() const;
+    Q_INVOKABLE bool isGpsLocating() const { return m_isGpsLocating; }
+    Q_INVOKABLE void requestGpsLocation(bool autoSelect = true);
+    Q_INVOKABLE void cancelGpsLocation();
+    Q_INVOKABLE void openLocationSettings();
 
     Q_INVOKABLE void setCompassCalibration(int offset);
     Q_INVOKABLE int compassCalibration() const;
@@ -324,6 +358,7 @@ public:
     Q_INVOKABLE QString qiblaDirectionNameFor(double bearing) const;
     Q_INVOKABLE QString appLanguage() const;
     Q_INVOKABLE void setAppLanguage(const QString &lang);
+    Q_INVOKABLE QString effectiveLanguage() const;
     bool isArabicLanguage() const;
     bool useHindiNumerals() const;
     void setUseHindiNumerals(bool enable);
@@ -354,6 +389,10 @@ signals:
     void imsakMinutesChanged();
     void showImsakAlwaysChanged();
     void compassCalibrationChanged();
+    void hasGpsChanged();
+    void gpsLocatingChanged();
+    void gpsLocationReceived(double latitude, double longitude, double altitude, float accuracy);
+    void gpsLocationError(int errorCode, const QString &errorMessage);
     void celestialPositionsChanged();
     void qiblaModeChanged();
     void celestialReferenceChanged();
@@ -361,6 +400,9 @@ signals:
     void homeLayoutChanged();
     void backgroundImageChanged();
     void backgroundOpacityChanged();
+    void accentColorChanged();
+    void fontScaleChanged();
+    void arabicFontChanged();
     void appLanguageChanged();
     void useHindiNumeralsChanged();
     void buildDateChanged();
@@ -370,6 +412,9 @@ signals:
     void eveningAthkarChanged();
     void showInEventsViewChanged();
     void daylightSavingChanged();
+    void geocoderResultsReady(const QVariantList &results);
+    void geocoderSearchFailed(const QString &error);
+    void onlineStateChanged(bool isOnline);
 
 private:
     double timezoneOffsetHoursFor(const QString &ianaId, const QDate &date) const;
@@ -412,6 +457,7 @@ private:
     static void saveFavoritesJson(const QJsonArray &arr);
 
     Geocoder m_geocoder;
+    mutable QVariantList m_cachedAvailableSounds;
     QString m_cityName;
     QString m_countryName;
     QString m_countryCode;
@@ -434,6 +480,16 @@ private:
 
     mutable QStringList m_wisdomLines;
     void loadWisdomLines() const;
+    void ensureGpsSource();
+    void handleGpsFix(double latitude, double longitude, double altitude, float accuracy);
+    void reverseGeocodeForGps(double latitude, double longitude, double altitude, float accuracy);
+
+    QGeoPositionInfoSource *m_gpsSource = nullptr;
+    QTimer *m_gpsTimeoutTimer = nullptr;
+    QNetworkAccessManager *m_gpsNam = nullptr;
+    QNetworkReply *m_gpsReverseReply = nullptr;
+    bool m_isGpsLocating = false;
+    bool m_pendingGpsAutoSelect = false;
 
     QQmlEngine *m_engine = nullptr;
     QTranslator *m_translator = nullptr;
@@ -442,6 +498,7 @@ private:
     mutable QString m_lastNextPrayer;
     mutable bool m_lastIsNextPrayerTomorrow = false;
     mutable QDate m_lastDate;
+    int m_lastPeriodicMinute = -1;
 
 private slots:
     void onPeriodicCheck();

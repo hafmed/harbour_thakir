@@ -53,13 +53,19 @@ Page {
     readonly property bool hasCountdown: prayerManager.hasCity && prayerManager.homeLayout !== 3 && currentNextPrayer.length > 0
     readonly property bool hasEvent: prayerManager.hasCity && prayerManager.hasIslamicEvent
 
-    // Dynamic item heights scaling with available screen height
-    readonly property real buttonHeight0: Math.max(Theme.itemSizeExtraSmall * 0.70, Math.min(Theme.itemSizeMedium * 1.15, availableContentHeight * (hasImsakBanner ? (hasEvent ? 0.072 : 0.082) : (hasEvent ? 0.085 : 0.098))))
-    readonly property real buttonHeight1: Math.max(Theme.itemSizeExtraSmall * 0.65, Math.min(Theme.itemSizeMedium * 0.95, availableContentHeight * (hasImsakBanner ? (hasEvent ? 0.058 : 0.065) : (hasEvent ? 0.070 : 0.080))))
-    readonly property real rowHeight1: buttonHeight1 + Theme.fontSizeSmall + Theme.paddingSmall
-    readonly property real buttonHeight2: Math.max(Theme.itemSizeExtraSmall * 0.65, Math.min(Theme.itemSizeMedium * 0.95, availableContentHeight * (hasImsakBanner ? (hasEvent ? 0.058 : 0.065) : (hasEvent ? 0.070 : 0.080))))
+    // Dynamic item heights scaling with available screen height and fontScale
+    readonly property real prayerIconSize: Math.max(18, Math.round(Theme.fontSizeSmall * 1.15))
+    readonly property real minCardHeight0: Math.ceil(16 + 4 + (Theme.fontSizeExtraSmall + Theme.fontSizeMedium) * prayerManager.fontScale * 1.45 + Theme.paddingSmall * 2)
+    readonly property real buttonHeight0: Math.max(minCardHeight0, Math.min(Math.round(Theme.itemSizeMedium * 1.25 * prayerManager.fontScale), availableContentHeight * (hasImsakBanner ? (hasEvent ? 0.072 : 0.082) : (hasEvent ? 0.085 : 0.098))))
+    readonly property real minCardHeight1: Math.ceil(Theme.fontSizeSmall * prayerManager.fontScale * 1.65 + Theme.paddingSmall * 2)
+    readonly property real buttonHeight1: Math.max(minCardHeight1, Math.min(Math.round(Theme.itemSizeMedium * 0.95 * prayerManager.fontScale), availableContentHeight * (hasImsakBanner ? (hasEvent ? 0.058 : 0.065) : (hasEvent ? 0.070 : 0.080))))
+    readonly property real row1HeaderHeight1: Math.ceil(Math.max(prayerIconSize, Theme.fontSizeSmall * prayerManager.fontScale * 1.45))
+    readonly property real row3HeaderHeight1: Math.ceil(Math.max(prayerIconSize, Theme.fontSizeExtraSmall * prayerManager.fontScale * 2.9))
+    readonly property real rowHeight1: buttonHeight1 + row1HeaderHeight1 + Theme.paddingSmall
+    readonly property real minCardHeight2: Math.ceil(Theme.fontSizeExtraSmall * prayerManager.fontScale * 3.2 + Theme.paddingSmall * 2)
+    readonly property real buttonHeight2: Math.max(minCardHeight2, Math.min(Math.round(Theme.itemSizeMedium * 1.15 * prayerManager.fontScale), availableContentHeight * (hasImsakBanner ? (hasEvent ? 0.058 : 0.065) : (hasEvent ? 0.070 : 0.080))))
     readonly property real heroHeight3: Math.max(140, Math.min(210, availableContentHeight * (hasImsak ? 0.16 : 0.18)))
-    readonly property real listItemHeight3: Math.max(38, Math.min(50, availableContentHeight * (hasImsak ? 0.044 : 0.048)))
+    readonly property real listItemHeight3: Math.max(Math.round(38 * prayerManager.fontScale), Math.min(Math.round(50 * prayerManager.fontScale), availableContentHeight * (hasImsak ? 0.044 : 0.048)))
     readonly property real listSpacing3: prayerManager.homeLayout === 3 ? Math.max(2, totalFreeSpace * 0.012) : 0
 
     readonly property real baseItemsHeight: {
@@ -75,7 +81,7 @@ Page {
             h += 3 * buttonHeight0
             break
         case 1:
-            h += 3 * rowHeight1
+            h += 2 * rowHeight1 + (buttonHeight1 + row3HeaderHeight1 + Theme.paddingSmall)
             break
         case 2:
             h += 4 * buttonHeight2
@@ -112,21 +118,21 @@ Page {
     readonly property real spacerTop: totalFreeSpace * 0.06
 
     readonly property real spacerHeaderTop: hasImsakBanner ? totalFreeSpace * 0.05 : totalFreeSpace * 0.12
-    readonly property real spacerHeaderBottom: hasImsakBanner ? totalFreeSpace * 0.05 : 0
+    readonly property real spacerHeaderBottom: hasImsakBanner ? Math.max(Theme.paddingSmall, totalFreeSpace * 0.05) : 0
 
     readonly property real layoutRowSpacing: {
         switch (prayerManager.homeLayout) {
-        case 2: return totalFreeSpace * 0.045
+        case 2: return Math.max(Theme.paddingSmall, totalFreeSpace * 0.045)
         case 3: return 0
-        default: return totalFreeSpace * 0.065
+        default: return Math.max(Theme.paddingSmall, totalFreeSpace * 0.065)
         }
     }
 
-    readonly property real spacerProgressTop: hasCountdown ? totalFreeSpace * 0.08 : 0
-    readonly property real spacerProgressBottom: hasCountdown ? totalFreeSpace * 0.08 : 0
+    readonly property real spacerProgressTop: hasCountdown ? Math.max(Theme.paddingSmall, totalFreeSpace * 0.08) : 0
+    readonly property real spacerProgressBottom: hasCountdown ? Math.max(Theme.paddingSmall, totalFreeSpace * 0.08) : 0
 
-    readonly property real spacerWisdom: hasWisdom ? totalFreeSpace * 0.10 : 0
-    readonly property real spacerEvent: hasEvent ? totalFreeSpace * 0.08 : 0
+    readonly property real spacerWisdom: hasWisdom ? Math.max(Theme.paddingSmall, totalFreeSpace * 0.10) : 0
+    readonly property real spacerEvent: hasEvent ? Math.max(Theme.paddingSmall, totalFreeSpace * 0.08) : 0
 
     readonly property real spacerBottom: {
         var used = spacerTop + spacerHeaderTop + spacerHeaderBottom
@@ -227,11 +233,16 @@ Page {
         case "maghrib": return qsTr("Maghreb")
         case "isha": return qsTr("Ishaa")
         case "midnight": return qsTr("Midnight")
-        case "lastThird": return qsTr("Last 1/3 Night Begins")
+        case "lastThird": return isRtl ? "الثلث الأخير" : qsTr("Last 1/3")
         default:
             if (!prayerKey || prayerKey.length === 0) return "--"
             return prayerKey.charAt(0).toUpperCase() + prayerKey.slice(1)
         }
+    }
+
+    function prayerIconSource(prayerKey) {
+        if (!prayerKey || prayerKey.length === 0) return ""
+        return Qt.resolvedUrl("../icons/ic_prayer_" + prayerKey.toLowerCase() + ".svg")
     }
 
     function getCountdownBadge() {
@@ -240,8 +251,9 @@ Page {
         var _t = currentTime
         var secs = prayerManager.nextPrayerRemainingSeconds()
         if (secs < 0) return "--:--"
-        var h = Math.floor(secs / 3600)
-        var m = Math.floor((secs % 3600) / 60)
+        var totalMins = secs > 0 ? Math.ceil(secs / 60.0) : 0
+        var h = Math.floor(totalMins / 60)
+        var m = totalMins % 60
         var hStr = (h < 10 ? "0" : "") + h
         var mStr = (m < 10 ? "0" : "") + m
         return prayerManager.formatDigits(hStr + ":" + mStr)
@@ -262,8 +274,8 @@ Page {
     }
 
     Timer {
-        interval: 1000
-        running: true
+        interval: 10000
+        running: page.status === PageStatus.Active
         repeat: true
         triggeredOnStart: true
         onTriggered: updateCountdown()
@@ -353,6 +365,14 @@ Page {
                 onClicked: pageStack.push(Qt.resolvedUrl("QuranIndexPage.qml"))
             }
             MenuItem {
+                text: isRtl ? "الورد اليومي (ختمة القرآن)" : qsTr("Daily Quran Wird (Khatmah)")
+                onClicked: pageStack.push(Qt.resolvedUrl("QuranWirdPage.qml"))
+            }
+            MenuItem {
+                text: isRtl ? "الأربعون النووية" : qsTr("Forty Nawawi")
+                onClicked: pageStack.push(Qt.resolvedUrl("FortyNawawiPage.qml"))
+            }
+            MenuItem {
                 text: qsTr("Favorites")
                 onClicked: pageStack.push(Qt.resolvedUrl("FavoritesPage.qml"))
             }
@@ -383,38 +403,64 @@ Page {
                 spacing: Theme.paddingSmall / 2
 
                 Label {
-                    anchors.horizontalCenter: parent.horizontalCenter
+                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
                     text: prayerManager.hasCity ? qsTr("Prayer Times for: %1").arg(prayerManager.cityName) : qsTr("Prayer Times")
-                    font.pixelSize: Theme.fontSizeLarge
-                    color: Theme.highlightColor
+                    font.pixelSize: Math.round(Theme.fontSizeLarge * prayerManager.fontScale)
+                    color: prayerManager.accentColor
                     font.bold: true
-                    truncationMode: TruncationMode.Fade
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
+                    fontSizeMode: Text.Fit
+                    minimumPixelSize: Theme.fontSizeSmall
                 }
 
                 Label {
-                    anchors.horizontalCenter: parent.horizontalCenter
+                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
                     text: prayerManager.formatCurrentDateTime(currentTime)
-                    font.pixelSize: Theme.fontSizeMedium
-                    color: Theme.highlightColor
+                    font.pixelSize: Math.round(Theme.fontSizeMedium * prayerManager.fontScale)
+                    color: prayerManager.accentColor
+                    maximumLineCount: 1
+                    fontSizeMode: Text.Fit
+                    minimumPixelSize: Theme.fontSizeExtraSmall
                 }
 
                 Label {
-                    anchors.horizontalCenter: parent.horizontalCenter
+                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
                     text: prayerManager.hijriDate ? (prayerManager.hijriDate + (isRtl ? " هـ" : " H.Y")) : ""
-                    font.pixelSize: Theme.fontSizeMedium
-                    color: Theme.highlightColor
+                    font.pixelSize: Math.round(Theme.fontSizeMedium * prayerManager.fontScale)
+                    color: prayerManager.accentColor
                     visible: text.length > 0
+                    maximumLineCount: 1
+                    fontSizeMode: Text.Fit
+                    minimumPixelSize: Theme.fontSizeExtraSmall
                 }
 
                 Label {
+                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                     anchors.horizontalCenter: parent.horizontalCenter
                     visible: !prayerManager.hasCity
                     wrapMode: Text.Wrap
                     horizontalAlignment: Text.AlignHCenter
-                    width: parent.width
-                    text: qsTr("No city selected yet. Pull down and choose \u201cChange city\u201d to search any city in the world.")
+                    width: Math.min(parent.width - 2 * Theme.horizontalPageMargin, 600)
+                    text: isRtl
+                          ? "لم يتم تحديد مدينة بعد. يجب تشغيل الإنترنت للبحث عن مدينتك."
+                          : qsTr("No city selected yet. An internet connection must be enabled to search for a city.")
                     color: Theme.secondaryColor
-                    font.pixelSize: Theme.fontSizeSmall
+                    font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                }
+
+                Button {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    visible: !prayerManager.hasCity
+                    text: qsTr("Change city")
+                    preferredWidth: Math.min(parent.width * 0.75, 300)
+                    onClicked: pageStack.push(Qt.resolvedUrl("CitySearchPage.qml"))
                 }
             }
 
@@ -429,32 +475,45 @@ Page {
                 id: ramadanImsakCard
                 visible: hasImsakBanner
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: Math.min(parent.width - 2 * Theme.horizontalPageMargin,
-                                Math.max(page.width * 0.72, imsakRow.implicitWidth + Theme.paddingLarge * 2))
+                width: parent.width - 2 * Theme.horizontalPageMargin
                 height: Math.max(Math.round(Theme.itemSizeExtraSmall * 0.72), imsakRow.implicitHeight + Theme.paddingSmall * 2)
                 radius: Theme.paddingSmall
-                color: Theme.rgba(Theme.highlightBackgroundColor, 0.15)
-                border.color: Theme.rgba(Theme.highlightColor, 0.45)
+                color: Theme.rgba(prayerManager.accentColor, 0.15)
+                border.color: Theme.rgba(prayerManager.accentColor, 0.45)
                 border.width: 1
 
                 Row {
                     id: imsakRow
+                    width: parent.width - 2 * Theme.paddingMedium
                     anchors.centerIn: parent
-                    spacing: Theme.paddingMedium
+                    spacing: Theme.paddingSmall
                     layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
 
                     Label {
+                        id: imsakTitleLbl
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                        width: Math.max(0, parent.width - imsakTimeLbl.width - parent.spacing)
+                        anchors.verticalCenter: parent.verticalCenter
                         text: isRtl ? "🌙 وقت الإمساك:" : qsTr("🌙 Imsak (Stop Eating):")
-                        font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.highlightColor
+                        font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                        color: prayerManager.accentColor
                         font.bold: true
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 2
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: Theme.fontSizeTiny
+                        horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                     }
 
                     Label {
+                        id: imsakTimeLbl
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                        anchors.verticalCenter: parent.verticalCenter
                         text: formatTime12(prayerManager.todayTimes["imsak"])
-                        font.pixelSize: Theme.fontSizeMedium
+                        font.pixelSize: Math.round(Theme.fontSizeMedium * prayerManager.fontScale)
                         color: Theme.primaryColor
                         font.bold: true
+                        maximumLineCount: 1
                     }
                 }
             }
@@ -491,31 +550,51 @@ Page {
                             Rectangle {
                                 anchors.fill: parent
                                 radius: Theme.paddingSmall
-                                color: l0Row1Item.isNext ? Theme.rgba(Theme.highlightBackgroundColor, 0.15) : Theme.rgba(Theme.primaryColor, 0.06)
-                                border.color: l0Row1Item.isNext ? Theme.highlightColor : Theme.rgba(Theme.secondaryColor, 0.3)
+                                color: l0Row1Item.isNext ? Theme.rgba(prayerManager.accentColor, 0.16) : Theme.rgba(Theme.primaryColor, 0.06)
+                                border.color: l0Row1Item.isNext ? prayerManager.accentColor : Theme.rgba(Theme.secondaryColor, 0.3)
                                 border.width: l0Row1Item.isNext ? 2 : 1
+                                clip: true
 
                                 Column {
                                     anchors.centerIn: parent
-                                    width: parent.width - Theme.paddingSmall * 2
-                                    spacing: 4
+                                    width: parent.width - Theme.paddingSmall * 1.5
+                                    spacing: 1
 
-                                    Label {
-                                        width: parent.width
-                                        horizontalAlignment: Text.AlignHCenter
-                                        text: prayerDisplayName(modelData)
-                                        font.pixelSize: Theme.fontSizeExtraSmall
-                                        color: l0Row1Item.isNext ? Theme.highlightColor : Theme.secondaryColor
-                                        font.bold: l0Row1Item.isNext
-                                        truncationMode: TruncationMode.Fade
+                                    Image {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        width: 16
+                                        height: 16
+                                        source: prayerIconSource(modelData)
+                                        sourceSize.width: 32
+                                        sourceSize.height: 32
+                                        fillMode: Image.PreserveAspectFit
+                                        opacity: l0Row1Item.isNext ? 1.0 : 0.85
                                     }
 
                                     Label {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: formatTime12(prayerManager.todayTimes[modelData])
-                                        font.pixelSize: Theme.fontSizeMedium
-                                        color: l0Row1Item.isNext ? Theme.highlightColor : Theme.primaryColor
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                        width: parent.width
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: prayerDisplayName(modelData)
+                                        font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
+                                        color: l0Row1Item.isNext ? prayerManager.accentColor : Theme.secondaryColor
                                         font.bold: l0Row1Item.isNext
+                                        maximumLineCount: 1
+                                        fontSizeMode: Text.HorizontalFit
+                                        minimumPixelSize: Math.max(10, Math.round(Theme.fontSizeTiny * 0.85))
+                                    }
+
+                                    Label {
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                        width: parent.width
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: formatTime12(prayerManager.todayTimes[modelData])
+                                        font.pixelSize: Math.round(Theme.fontSizeMedium * prayerManager.fontScale)
+                                        color: l0Row1Item.isNext ? prayerManager.accentColor : Theme.primaryColor
+                                        font.bold: l0Row1Item.isNext
+                                        maximumLineCount: 1
+                                        fontSizeMode: Text.HorizontalFit
+                                        minimumPixelSize: Theme.fontSizeTiny
                                     }
                                 }
                             }
@@ -540,31 +619,51 @@ Page {
                             Rectangle {
                                 anchors.fill: parent
                                 radius: Theme.paddingSmall
-                                color: l0Row2Item.isNext ? Theme.rgba(Theme.highlightBackgroundColor, 0.15) : Theme.rgba(Theme.primaryColor, 0.06)
-                                border.color: l0Row2Item.isNext ? Theme.highlightColor : Theme.rgba(Theme.secondaryColor, 0.3)
+                                color: l0Row2Item.isNext ? Theme.rgba(prayerManager.accentColor, 0.16) : Theme.rgba(Theme.primaryColor, 0.06)
+                                border.color: l0Row2Item.isNext ? prayerManager.accentColor : Theme.rgba(Theme.secondaryColor, 0.3)
                                 border.width: l0Row2Item.isNext ? 2 : 1
+                                clip: true
 
                                 Column {
                                     anchors.centerIn: parent
-                                    width: parent.width - Theme.paddingSmall * 2
-                                    spacing: 4
+                                    width: parent.width - Theme.paddingSmall * 1.5
+                                    spacing: 1
 
-                                    Label {
-                                        width: parent.width
-                                        horizontalAlignment: Text.AlignHCenter
-                                        text: prayerDisplayName(modelData)
-                                        font.pixelSize: Theme.fontSizeExtraSmall
-                                        color: l0Row2Item.isNext ? Theme.highlightColor : Theme.secondaryColor
-                                        font.bold: l0Row2Item.isNext
-                                        truncationMode: TruncationMode.Fade
+                                    Image {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        width: 16
+                                        height: 16
+                                        source: prayerIconSource(modelData)
+                                        sourceSize.width: 32
+                                        sourceSize.height: 32
+                                        fillMode: Image.PreserveAspectFit
+                                        opacity: l0Row2Item.isNext ? 1.0 : 0.85
                                     }
 
                                     Label {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: formatTime12(prayerManager.todayTimes[modelData])
-                                        font.pixelSize: Theme.fontSizeMedium
-                                        color: l0Row2Item.isNext ? Theme.highlightColor : Theme.primaryColor
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                        width: parent.width
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: prayerDisplayName(modelData)
+                                        font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
+                                        color: l0Row2Item.isNext ? prayerManager.accentColor : Theme.secondaryColor
                                         font.bold: l0Row2Item.isNext
+                                        maximumLineCount: 1
+                                        fontSizeMode: Text.HorizontalFit
+                                        minimumPixelSize: Math.max(10, Math.round(Theme.fontSizeTiny * 0.85))
+                                    }
+
+                                    Label {
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                        width: parent.width
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: formatTime12(prayerManager.todayTimes[modelData])
+                                        font.pixelSize: Math.round(Theme.fontSizeMedium * prayerManager.fontScale)
+                                        color: l0Row2Item.isNext ? prayerManager.accentColor : Theme.primaryColor
+                                        font.bold: l0Row2Item.isNext
+                                        maximumLineCount: 1
+                                        fontSizeMode: Text.HorizontalFit
+                                        minimumPixelSize: Theme.fontSizeTiny
                                     }
                                 }
                             }
@@ -590,29 +689,46 @@ Page {
                                 color: Theme.rgba(Theme.primaryColor, 0.06)
                                 border.color: Theme.rgba(Theme.secondaryColor, 0.3)
                                 border.width: 1
+                                clip: true
 
                                 Column {
                                     anchors.centerIn: parent
                                     width: parent.width - Theme.paddingSmall * 2
-                                    spacing: 4
+                                    spacing: 2
+
+                                    Image {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        width: 16
+                                        height: 16
+                                        source: prayerIconSource(modelData)
+                                        sourceSize.width: 32
+                                        sourceSize.height: 32
+                                        fillMode: Image.PreserveAspectFit
+                                        opacity: 0.8
+                                    }
 
                                     Label {
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                         width: parent.width
                                         horizontalAlignment: Text.AlignHCenter
-                                        text: modelData === "midnight" ? qsTr("Midnight") : qsTr("Last 1/3 Night Begins")
-                                        font.pixelSize: Theme.fontSizeExtraSmall
+                                        text: modelData === "midnight" ? qsTr("Midnight") : (isRtl ? "الثلث الأخير" : qsTr("Last 1/3"))
+                                        font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                                         color: Theme.secondaryColor
-                                        wrapMode: Text.Wrap
-                                        maximumLineCount: 2
-                                        fontSizeMode: Text.Fit
+                                        maximumLineCount: 1
+                                        fontSizeMode: Text.HorizontalFit
                                         minimumPixelSize: Theme.fontSizeTiny
                                     }
 
                                     Label {
-                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                        width: parent.width
+                                        horizontalAlignment: Text.AlignHCenter
                                         text: formatTime12(prayerManager.nightTimes[modelData])
-                                        font.pixelSize: Theme.fontSizeMedium
+                                        font.pixelSize: Math.round(Theme.fontSizeMedium * prayerManager.fontScale)
                                         color: Theme.primaryColor
+                                        maximumLineCount: 1
+                                        fontSizeMode: Text.HorizontalFit
+                                        minimumPixelSize: Theme.fontSizeTiny
                                     }
                                 }
                             }
@@ -644,21 +760,64 @@ Page {
                             spacing: Theme.paddingSmall
                             property bool isNext: modelData === currentNextPrayer
 
-                            Label {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                text: prayerDisplayName(modelData)
-                                font.pixelSize: Theme.fontSizeSmall
-                                color: l1Col1Item.isNext ? Theme.highlightColor : Theme.primaryColor
-                                font.bold: l1Col1Item.isNext
+                            Item {
+                                width: parent.width
+                                height: row1HeaderHeight1
+
+                                Row {
+                                    width: parent.width
+                                    anchors.bottom: parent.bottom
+                                    spacing: 4
+                                    layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
+
+                                    Image {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: prayerIconSize
+                                        height: prayerIconSize
+                                        source: prayerIconSource(modelData)
+                                        sourceSize.width: prayerIconSize * 2
+                                        sourceSize.height: prayerIconSize * 2
+                                        fillMode: Image.PreserveAspectFit
+                                        opacity: l1Col1Item.isNext ? 1.0 : 0.8
+                                    }
+
+                                    Label {
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                        width: Math.max(0, parent.width - prayerIconSize - 4)
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: prayerDisplayName(modelData)
+                                        font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                                        color: l1Col1Item.isNext ? prayerManager.accentColor : Theme.primaryColor
+                                        font.bold: l1Col1Item.isNext
+                                        maximumLineCount: 1
+                                        fontSizeMode: Text.HorizontalFit
+                                        minimumPixelSize: Theme.fontSizeTiny
+                                        horizontalAlignment: Text.AlignHCenter
+                                    }
+                                }
                             }
 
-                            Button {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                preferredWidth: parent.width
+                            Rectangle {
+                                width: parent.width
                                 height: buttonHeight1
-                                text: formatTime12(prayerManager.todayTimes[modelData])
-                                color: l1Col1Item.isNext ? Theme.highlightColor : Theme.primaryColor
-                                border.color: l1Col1Item.isNext ? Theme.highlightColor : Theme.rgba(Theme.secondaryColor, 0.25)
+                                radius: Theme.paddingSmall
+                                color: l1Col1Item.isNext ? Theme.rgba(prayerManager.accentColor, 0.16) : Theme.rgba(Theme.primaryColor, 0.08)
+                                border.color: l1Col1Item.isNext ? prayerManager.accentColor : Theme.rgba(Theme.secondaryColor, 0.28)
+                                border.width: l1Col1Item.isNext ? 2 : 1
+
+                                Label {
+                                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                    anchors.centerIn: parent
+                                    width: Math.max(0, parent.width - Theme.paddingSmall)
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: formatTime12(prayerManager.todayTimes[modelData])
+                                    font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                                    font.bold: l1Col1Item.isNext
+                                    color: l1Col1Item.isNext ? prayerManager.accentColor : Theme.primaryColor
+                                    maximumLineCount: 1
+                                    fontSizeMode: Text.HorizontalFit
+                                    minimumPixelSize: Theme.fontSizeTiny
+                                }
                             }
                         }
                     }
@@ -678,21 +837,64 @@ Page {
                             spacing: Theme.paddingSmall
                             property bool isNext: modelData === currentNextPrayer
 
-                            Label {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                text: prayerDisplayName(modelData)
-                                font.pixelSize: Theme.fontSizeSmall
-                                color: l1Col2Item.isNext ? Theme.highlightColor : Theme.primaryColor
-                                font.bold: l1Col2Item.isNext
+                            Item {
+                                width: parent.width
+                                height: row1HeaderHeight1
+
+                                Row {
+                                    width: parent.width
+                                    anchors.bottom: parent.bottom
+                                    spacing: 4
+                                    layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
+
+                                    Image {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: prayerIconSize
+                                        height: prayerIconSize
+                                        source: prayerIconSource(modelData)
+                                        sourceSize.width: prayerIconSize * 2
+                                        sourceSize.height: prayerIconSize * 2
+                                        fillMode: Image.PreserveAspectFit
+                                        opacity: l1Col2Item.isNext ? 1.0 : 0.8
+                                    }
+
+                                    Label {
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                        width: Math.max(0, parent.width - prayerIconSize - 4)
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: prayerDisplayName(modelData)
+                                        font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                                        color: l1Col2Item.isNext ? prayerManager.accentColor : Theme.primaryColor
+                                        font.bold: l1Col2Item.isNext
+                                        maximumLineCount: 1
+                                        fontSizeMode: Text.HorizontalFit
+                                        minimumPixelSize: Theme.fontSizeTiny
+                                        horizontalAlignment: Text.AlignHCenter
+                                    }
+                                }
                             }
 
-                            Button {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                preferredWidth: parent.width
+                            Rectangle {
+                                width: parent.width
                                 height: buttonHeight1
-                                text: formatTime12(prayerManager.todayTimes[modelData])
-                                color: l1Col2Item.isNext ? Theme.highlightColor : Theme.primaryColor
-                                border.color: l1Col2Item.isNext ? Theme.highlightColor : Theme.rgba(Theme.secondaryColor, 0.25)
+                                radius: Theme.paddingSmall
+                                color: l1Col2Item.isNext ? Theme.rgba(prayerManager.accentColor, 0.16) : Theme.rgba(Theme.primaryColor, 0.08)
+                                border.color: l1Col2Item.isNext ? prayerManager.accentColor : Theme.rgba(Theme.secondaryColor, 0.28)
+                                border.width: l1Col2Item.isNext ? 2 : 1
+
+                                Label {
+                                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                    anchors.centerIn: parent
+                                    width: Math.max(0, parent.width - Theme.paddingSmall)
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: formatTime12(prayerManager.todayTimes[modelData])
+                                    font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                                    font.bold: l1Col2Item.isNext
+                                    color: l1Col2Item.isNext ? prayerManager.accentColor : Theme.primaryColor
+                                    maximumLineCount: 1
+                                    fontSizeMode: Text.HorizontalFit
+                                    minimumPixelSize: Theme.fontSizeTiny
+                                }
                             }
                         }
                     }
@@ -700,6 +902,7 @@ Page {
 
                 // Row 3: Midnight, Last 1/3 Night Begins
                 Row {
+                    id: l1Row3
                     anchors.horizontalCenter: parent.horizontalCenter
                     spacing: Theme.paddingSmall
                     property real itemWidth: (page.width - 2 * Theme.horizontalPageMargin - spacing) / 2
@@ -707,28 +910,83 @@ Page {
                     Repeater {
                         model: isRtl ? ["lastThird", "midnight"] : ["midnight", "lastThird"]
                         delegate: Column {
-                            width: parent.itemWidth
+                            width: l1Row3.itemWidth
                             spacing: Theme.paddingSmall
 
-                            Label {
+                            Item {
                                 width: parent.width
-                                horizontalAlignment: Text.AlignHCenter
-                                text: modelData === "midnight" ? qsTr("Midnight") : qsTr("Last 1/3 Night Begins")
-                                font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.primaryColor
-                                wrapMode: Text.Wrap
-                                maximumLineCount: 2
-                                fontSizeMode: Text.Fit
-                                minimumPixelSize: Theme.fontSizeTiny
+                                height: row3HeaderHeight1
+
+                                Row {
+                                    width: parent.width
+                                    anchors.bottom: parent.bottom
+                                    spacing: 6
+                                    layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
+
+                                    Image {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: prayerIconSize
+                                        height: prayerIconSize
+                                        source: prayerIconSource(modelData)
+                                        sourceSize.width: prayerIconSize * 2
+                                        sourceSize.height: prayerIconSize * 2
+                                        fillMode: Image.PreserveAspectFit
+                                        opacity: 0.85
+                                    }
+
+                                    Label {
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: modelData === "midnight"
+                                        width: Math.max(0, parent.width - prayerIconSize - 6)
+                                        text: qsTr("Midnight")
+                                        font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
+                                        color: Theme.primaryColor
+                                        horizontalAlignment: Text.AlignHCenter
+                                        maximumLineCount: 1
+                                        fontSizeMode: Text.HorizontalFit
+                                        minimumPixelSize: Theme.fontSizeTiny
+                                    }
+
+                                    Label {
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: modelData !== "midnight"
+                                        width: Math.max(0, parent.width - prayerIconSize - 6)
+                                        height: row3HeaderHeight1
+                                        horizontalAlignment: Text.AlignHCenter
+                                        verticalAlignment: Text.AlignBottom
+                                        text: qsTr("Last 1/3 Night Begins")
+                                        font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
+                                        color: Theme.primaryColor
+                                        wrapMode: Text.WordWrap
+                                        maximumLineCount: 2
+                                        fontSizeMode: Text.Fit
+                                        minimumPixelSize: Theme.fontSizeTiny
+                                    }
+                                }
                             }
 
-                            Button {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                preferredWidth: parent.width
+                            Rectangle {
+                                width: parent.width
                                 height: buttonHeight1
-                                text: formatTime12(prayerManager.nightTimes[modelData])
-                                color: Theme.primaryColor
-                                border.color: Theme.rgba(Theme.secondaryColor, 0.25)
+                                radius: Theme.paddingSmall
+                                color: Theme.rgba(Theme.primaryColor, 0.08)
+                                border.color: Theme.rgba(Theme.secondaryColor, 0.28)
+                                border.width: 1
+
+                                Label {
+                                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                    anchors.centerIn: parent
+                                    width: Math.max(0, parent.width - Theme.paddingSmall)
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: formatTime12(prayerManager.nightTimes[modelData])
+                                    font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                                    color: Theme.primaryColor
+                                    maximumLineCount: 1
+                                    fontSizeMode: Text.HorizontalFit
+                                    minimumPixelSize: Theme.fontSizeTiny
+                                }
                             }
                         }
                     }
@@ -771,72 +1029,95 @@ Page {
                             Rectangle {
                                 anchors.fill: parent
                                 radius: Theme.paddingSmall
-                                color: l2Item1.isNext ? Theme.rgba(Theme.highlightBackgroundColor, 0.15) : Theme.rgba(Theme.primaryColor, 0.06)
-                                border.color: l2Item1.isNext ? Theme.highlightColor : Theme.rgba(Theme.secondaryColor, 0.3)
+                                color: l2Item1.isNext ? Theme.rgba(prayerManager.accentColor, 0.15) : Theme.rgba(Theme.primaryColor, 0.06)
+                                border.color: l2Item1.isNext ? prayerManager.accentColor : Theme.rgba(Theme.secondaryColor, 0.3)
                                 border.width: l2Item1.isNext ? 2 : 1
+                                clip: true
 
                                 Column {
                                     visible: modelData.p1 === "lastThird"
                                     anchors {
                                         left: isRtl ? p1TimeLabel.right : parent.left
-                                        leftMargin: isRtl ? Theme.paddingSmall : Theme.paddingMedium
+                                        leftMargin: Theme.paddingSmall
                                         right: isRtl ? parent.right : p1TimeLabel.left
-                                        rightMargin: isRtl ? Theme.paddingMedium : Theme.paddingSmall
+                                        rightMargin: Theme.paddingSmall
                                         verticalCenter: parent.verticalCenter
                                     }
                                     spacing: 1
+                                    clip: true
 
                                     Label {
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                         width: parent.width
                                         text: qsTr("Last 1/3")
-                                        font.pixelSize: Theme.fontSizeExtraSmall
-                                        color: l2Item1.isNext ? Theme.highlightColor : Theme.primaryColor
+                                        font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
+                                        color: l2Item1.isNext ? prayerManager.accentColor : Theme.primaryColor
                                         font.bold: l2Item1.isNext
-                                        truncationMode: TruncationMode.Fade
+                                        wrapMode: Text.NoWrap
+                                        maximumLineCount: 1
+                                        fontSizeMode: Text.HorizontalFit
+                                        minimumPixelSize: Math.max(10, Math.round(Theme.fontSizeTiny * 0.8))
                                         horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                                     }
 
                                     Label {
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                         width: parent.width
                                         text: qsTr("Night Begins")
-                                        font.pixelSize: Theme.fontSizeExtraSmall
-                                        color: l2Item1.isNext ? Theme.highlightColor : Theme.secondaryColor
-                                        truncationMode: TruncationMode.Fade
+                                        font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
+                                        color: l2Item1.isNext ? prayerManager.accentColor : Theme.secondaryColor
+                                        wrapMode: Text.NoWrap
+                                        maximumLineCount: 1
+                                        fontSizeMode: Text.HorizontalFit
+                                        minimumPixelSize: Math.max(10, Math.round(Theme.fontSizeTiny * 0.8))
                                         horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                                     }
                                 }
 
                                 Label {
+                                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                     id: p1NameLabel
                                     visible: modelData.p1 !== "lastThird"
+                                    height: Math.max(0, parent.height - Theme.paddingSmall)
                                     anchors {
                                         left: isRtl ? p1TimeLabel.right : parent.left
-                                        leftMargin: isRtl ? Theme.paddingSmall : Theme.paddingMedium
+                                        leftMargin: Theme.paddingSmall
                                         right: isRtl ? parent.right : p1TimeLabel.left
-                                        rightMargin: isRtl ? Theme.paddingMedium : Theme.paddingSmall
+                                        rightMargin: Theme.paddingSmall
                                         verticalCenter: parent.verticalCenter
                                     }
                                     text: prayerDisplayName(modelData.p1)
-                                    font.pixelSize: Theme.fontSizeSmall
-                                    color: l2Item1.isNext ? Theme.highlightColor : Theme.primaryColor
+                                    font.pixelSize: Math.round((modelData.p1 === "midnight" ? Theme.fontSizeExtraSmall : Theme.fontSizeSmall) * prayerManager.fontScale)
+                                    color: l2Item1.isNext ? prayerManager.accentColor : Theme.primaryColor
                                     font.bold: l2Item1.isNext
-                                    truncationMode: TruncationMode.Fade
+                                    wrapMode: modelData.p1 === "midnight" ? Text.WordWrap : Text.NoWrap
+                                    maximumLineCount: modelData.p1 === "midnight" ? 2 : 1
+                                    fontSizeMode: modelData.p1 === "midnight" ? Text.Fit : Text.HorizontalFit
+                                    minimumPixelSize: Math.max(10, Math.round(Theme.fontSizeTiny * 0.82))
+                                    verticalAlignment: Text.AlignVCenter
+                                    clip: true
                                     horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                                 }
 
                                 Label {
+                                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                     id: p1TimeLabel
+                                    width: Math.max(0, (parent.width - Theme.paddingSmall * 3) * 0.50)
                                     anchors {
                                         left: isRtl ? parent.left : undefined
                                         right: isRtl ? undefined : parent.right
-                                        leftMargin: isRtl ? Theme.paddingMedium : 0
-                                        rightMargin: isRtl ? 0 : Theme.paddingMedium
+                                        leftMargin: isRtl ? Theme.paddingSmall : 0
+                                        rightMargin: isRtl ? 0 : Theme.paddingSmall
                                         verticalCenter: parent.verticalCenter
                                     }
                                     text: modelData.n1 ? formatTime12(prayerManager.nightTimes[modelData.p1])
                                                        : formatTime12(prayerManager.todayTimes[modelData.p1])
-                                    font.pixelSize: Theme.fontSizeMedium
-                                    color: l2Item1.isNext ? Theme.highlightColor : Theme.primaryColor
+                                    font.pixelSize: Math.round(Math.max(Theme.fontSizeSmall, Math.round(Theme.fontSizeMedium * 0.88)) * prayerManager.fontScale)
+                                    fontSizeMode: Text.HorizontalFit
+                                    minimumPixelSize: Math.max(10, Math.round(Theme.fontSizeExtraSmall * 0.8))
+                                    maximumLineCount: 1
+                                    horizontalAlignment: isRtl ? Text.AlignLeft : Text.AlignRight
+                                    color: l2Item1.isNext ? prayerManager.accentColor : Theme.primaryColor
                                     font.bold: l2Item1.isNext
                                 }
                             }
@@ -852,72 +1133,95 @@ Page {
                             Rectangle {
                                 anchors.fill: parent
                                 radius: Theme.paddingSmall
-                                color: l2Item2.isNext ? Theme.rgba(Theme.highlightBackgroundColor, 0.15) : Theme.rgba(Theme.primaryColor, 0.06)
-                                border.color: l2Item2.isNext ? Theme.highlightColor : Theme.rgba(Theme.secondaryColor, 0.3)
+                                color: l2Item2.isNext ? Theme.rgba(prayerManager.accentColor, 0.15) : Theme.rgba(Theme.primaryColor, 0.06)
+                                border.color: l2Item2.isNext ? prayerManager.accentColor : Theme.rgba(Theme.secondaryColor, 0.3)
                                 border.width: l2Item2.isNext ? 2 : 1
+                                clip: true
 
                                 Column {
                                     visible: modelData.p2 === "lastThird"
                                     anchors {
                                         left: isRtl ? p2TimeLabel.right : parent.left
-                                        leftMargin: isRtl ? Theme.paddingSmall : Theme.paddingMedium
+                                        leftMargin: Theme.paddingSmall
                                         right: isRtl ? parent.right : p2TimeLabel.left
-                                        rightMargin: isRtl ? Theme.paddingMedium : Theme.paddingSmall
+                                        rightMargin: Theme.paddingSmall
                                         verticalCenter: parent.verticalCenter
                                     }
                                     spacing: 1
+                                    clip: true
 
                                     Label {
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                         width: parent.width
                                         text: qsTr("Last 1/3")
-                                        font.pixelSize: Theme.fontSizeExtraSmall
-                                        color: l2Item2.isNext ? Theme.highlightColor : Theme.primaryColor
+                                        font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
+                                        color: l2Item2.isNext ? prayerManager.accentColor : Theme.primaryColor
                                         font.bold: l2Item2.isNext
-                                        truncationMode: TruncationMode.Fade
+                                        wrapMode: Text.NoWrap
+                                        maximumLineCount: 1
+                                        fontSizeMode: Text.HorizontalFit
+                                        minimumPixelSize: Math.max(10, Math.round(Theme.fontSizeTiny * 0.8))
                                         horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                                     }
 
                                     Label {
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                         width: parent.width
                                         text: qsTr("Night Begins")
-                                        font.pixelSize: Theme.fontSizeExtraSmall
-                                        color: l2Item2.isNext ? Theme.highlightColor : Theme.secondaryColor
-                                        truncationMode: TruncationMode.Fade
+                                        font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
+                                        color: l2Item2.isNext ? prayerManager.accentColor : Theme.secondaryColor
+                                        wrapMode: Text.NoWrap
+                                        maximumLineCount: 1
+                                        fontSizeMode: Text.HorizontalFit
+                                        minimumPixelSize: Math.max(10, Math.round(Theme.fontSizeTiny * 0.8))
                                         horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                                     }
                                 }
 
                                 Label {
+                                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                     id: p2NameLabel
                                     visible: modelData.p2 !== "lastThird"
+                                    height: Math.max(0, parent.height - Theme.paddingSmall)
                                     anchors {
                                         left: isRtl ? p2TimeLabel.right : parent.left
-                                        leftMargin: isRtl ? Theme.paddingSmall : Theme.paddingMedium
+                                        leftMargin: Theme.paddingSmall
                                         right: isRtl ? parent.right : p2TimeLabel.left
-                                        rightMargin: isRtl ? Theme.paddingMedium : Theme.paddingSmall
+                                        rightMargin: Theme.paddingSmall
                                         verticalCenter: parent.verticalCenter
                                     }
                                     text: prayerDisplayName(modelData.p2)
-                                    font.pixelSize: Theme.fontSizeSmall
-                                    color: l2Item2.isNext ? Theme.highlightColor : Theme.primaryColor
+                                    font.pixelSize: Math.round((modelData.p2 === "midnight" ? Theme.fontSizeExtraSmall : Theme.fontSizeSmall) * prayerManager.fontScale)
+                                    color: l2Item2.isNext ? prayerManager.accentColor : Theme.primaryColor
                                     font.bold: l2Item2.isNext
-                                    truncationMode: TruncationMode.Fade
+                                    wrapMode: modelData.p2 === "midnight" ? Text.WordWrap : Text.NoWrap
+                                    maximumLineCount: modelData.p2 === "midnight" ? 2 : 1
+                                    fontSizeMode: modelData.p2 === "midnight" ? Text.Fit : Text.HorizontalFit
+                                    minimumPixelSize: Math.max(10, Math.round(Theme.fontSizeTiny * 0.82))
+                                    verticalAlignment: Text.AlignVCenter
+                                    clip: true
                                     horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                                 }
 
                                 Label {
+                                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                     id: p2TimeLabel
+                                    width: Math.max(0, (parent.width - Theme.paddingSmall * 3) * 0.50)
                                     anchors {
                                         left: isRtl ? parent.left : undefined
                                         right: isRtl ? undefined : parent.right
-                                        leftMargin: isRtl ? Theme.paddingMedium : 0
-                                        rightMargin: isRtl ? 0 : Theme.paddingMedium
+                                        leftMargin: isRtl ? Theme.paddingSmall : 0
+                                        rightMargin: isRtl ? 0 : Theme.paddingSmall
                                         verticalCenter: parent.verticalCenter
                                     }
                                     text: modelData.n2 ? formatTime12(prayerManager.nightTimes[modelData.p2])
                                                        : formatTime12(prayerManager.todayTimes[modelData.p2])
-                                    font.pixelSize: Theme.fontSizeMedium
-                                    color: l2Item2.isNext ? Theme.highlightColor : Theme.primaryColor
+                                    font.pixelSize: Math.round(Math.max(Theme.fontSizeSmall, Math.round(Theme.fontSizeMedium * 0.88)) * prayerManager.fontScale)
+                                    fontSizeMode: Text.HorizontalFit
+                                    minimumPixelSize: Math.max(10, Math.round(Theme.fontSizeExtraSmall * 0.8))
+                                    maximumLineCount: 1
+                                    horizontalAlignment: isRtl ? Text.AlignLeft : Text.AlignRight
+                                    color: l2Item2.isNext ? prayerManager.accentColor : Theme.primaryColor
                                     font.bold: l2Item2.isNext
                                 }
                             }
@@ -942,8 +1246,8 @@ Page {
                     anchors.horizontalCenter: parent.horizontalCenter
                     height: Math.max(heroCol.implicitHeight + Theme.paddingMedium * 2, heroHeight3)
                     radius: Theme.paddingMedium
-                    color: inPreAlert ? Theme.rgba("#f44336", 0.18) : Theme.rgba(Theme.highlightColor, 0.12)
-                    border.color: inPreAlert ? "#f44336" : Theme.rgba(Theme.highlightColor, 0.4)
+                    color: inPreAlert ? Theme.rgba("#f44336", 0.18) : Theme.rgba(prayerManager.accentColor, 0.12)
+                    border.color: inPreAlert ? "#f44336" : Theme.rgba(prayerManager.accentColor, 0.4)
                     border.width: 1
 
                     Column {
@@ -953,30 +1257,46 @@ Page {
                         width: parent.width - 2 * Theme.paddingMedium
 
                         Label {
-                            anchors.horizontalCenter: parent.horizontalCenter
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
                             text: (currentIsTomorrow && currentNextPrayer === "fajr")
                                   ? qsTr("UPCOMING: TOMORROW'S FAJR")
                                   : qsTr("UPCOMING: %1").arg((currentIsTomorrow
                                       ? qsTr("Tomorrow's %1").arg(prayerDisplayName(currentNextPrayer))
                                       : prayerDisplayName(currentNextPrayer)).toUpperCase())
-                            font.pixelSize: Theme.fontSizeSmall
-                            color: inPreAlert ? "#f44336" : Theme.highlightColor
+                            font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                            color: inPreAlert ? "#f44336" : prayerManager.accentColor
                             font.bold: true
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 2
+                            fontSizeMode: Text.Fit
+                            minimumPixelSize: Theme.fontSizeExtraSmall
                         }
 
                         Label {
-                            anchors.horizontalCenter: parent.horizontalCenter
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
                             text: currentNextPrayerTime
-                            font.pixelSize: Theme.fontSizeHuge
+                            font.pixelSize: Math.round(Theme.fontSizeHuge * prayerManager.fontScale)
                             color: Theme.primaryColor
                             font.bold: true
+                            maximumLineCount: 1
+                            fontSizeMode: Text.Fit
+                            minimumPixelSize: Theme.fontSizeMedium
                         }
 
                         Label {
-                            anchors.horizontalCenter: parent.horizontalCenter
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
                             text: qsTr("Remaining: %1").arg(formatCountdownText(countdownText))
-                            font.pixelSize: Theme.fontSizeMedium
+                            font.pixelSize: Math.round(Theme.fontSizeMedium * prayerManager.fontScale)
                             color: inPreAlert ? "#f44336" : Theme.secondaryColor
+                            maximumLineCount: 1
+                            fontSizeMode: Text.Fit
+                            minimumPixelSize: Theme.fontSizeExtraSmall
                         }
 
                         // Mini progress bar in Hero card
@@ -996,7 +1316,7 @@ Page {
                                 width: parent.width * Math.max(0.0, Math.min(1.0, progressValue))
                                 height: parent.height
                                 radius: 2
-                                color: inPreAlert ? "#f44336" : "#29b6f6"
+                                color: inPreAlert ? "#f44336" : prayerManager.accentColor
                                 Behavior on color { ColorAnimation { duration: 300 } }
                             }
                         }
@@ -1031,11 +1351,11 @@ Page {
                             width: parent.width
                             height: listItemHeight3
                             radius: Theme.paddingSmall
-                            color: l3Item.isNext ? Theme.rgba(Theme.highlightColor, 0.2) : "transparent"
-                            border.color: l3Item.isNext ? Theme.highlightColor : Theme.rgba(Theme.secondaryColor, 0.15)
+                            color: l3Item.isNext ? Theme.rgba(prayerManager.accentColor, 0.2) : "transparent"
+                            border.color: l3Item.isNext ? prayerManager.accentColor : Theme.rgba(Theme.secondaryColor, 0.15)
                             border.width: l3Item.isNext ? 1 : 0
 
-                            Label {
+                            Row {
                                 anchors {
                                     left: isRtl ? l3TimeLabel.right : parent.left
                                     leftMargin: isRtl ? Theme.paddingSmall : Theme.paddingMedium
@@ -1043,15 +1363,37 @@ Page {
                                     rightMargin: isRtl ? Theme.paddingMedium : Theme.paddingSmall
                                     verticalCenter: parent.verticalCenter
                                 }
-                                text: prayerDisplayName(modelData.key)
-                                font.pixelSize: Theme.fontSizeSmall
-                                color: l3Item.isNext ? Theme.highlightColor : Theme.primaryColor
-                                font.bold: l3Item.isNext
-                                truncationMode: TruncationMode.Fade
-                                horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
+                                spacing: 8
+                                layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
+
+                                Image {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 18
+                                    height: 18
+                                    source: prayerIconSource(modelData.key)
+                                    sourceSize.width: 36
+                                    sourceSize.height: 36
+                                    fillMode: Image.PreserveAspectFit
+                                    opacity: l3Item.isNext ? 1.0 : 0.8
+                                }
+
+                                Label {
+                                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                    width: Math.max(0, parent.width - 18 - 8)
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: prayerDisplayName(modelData.key)
+                                    font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                                    color: l3Item.isNext ? prayerManager.accentColor : Theme.primaryColor
+                                    font.bold: l3Item.isNext
+                                    maximumLineCount: 1
+                                    fontSizeMode: Text.Fit
+                                    minimumPixelSize: Theme.fontSizeTiny
+                                    horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
+                                }
                             }
 
                             Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                 id: l3TimeLabel
                                 anchors {
                                     left: isRtl ? parent.left : undefined
@@ -1062,8 +1404,11 @@ Page {
                                 }
                                 text: modelData.isNight ? formatTime12(prayerManager.nightTimes[modelData.key])
                                                         : formatTime12(prayerManager.todayTimes[modelData.key])
-                                font.pixelSize: Theme.fontSizeMedium
-                                color: l3Item.isNext ? Theme.highlightColor : Theme.primaryColor
+                                font.pixelSize: Math.round(Theme.fontSizeMedium * prayerManager.fontScale)
+                                maximumLineCount: 1
+                                fontSizeMode: Text.Fit
+                                minimumPixelSize: Theme.fontSizeExtraSmall
+                                color: l3Item.isNext ? prayerManager.accentColor : Theme.primaryColor
                                 font.bold: l3Item.isNext
                             }
                         }
@@ -1096,7 +1441,7 @@ Page {
                     width: parent.width * Math.max(0.0, Math.min(1.0, progressValue))
                     height: parent.height
                     radius: 3
-                    color: inPreAlert ? "#f44336" : "#29b6f6"
+                    color: inPreAlert ? "#f44336" : prayerManager.accentColor
                     Behavior on color {
                         ColorAnimation { duration: 300 }
                     }
@@ -1118,29 +1463,37 @@ Page {
                 spacing: Theme.paddingSmall
 
                 Label {
-                    anchors.horizontalCenter: parent.horizontalCenter
+                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
                     text: (currentIsTomorrow && currentNextPrayer === "fajr")
                           ? qsTr("Remaining time until: Tomorrow's Fajr")
                           : (currentIsTomorrow
                              ? qsTr("Remaining time until: Tomorrow's %1").arg(prayerDisplayName(currentNextPrayer))
                              : qsTr("Remaining time until: %1").arg(prayerDisplayName(currentNextPrayer)))
-                    font.pixelSize: Theme.fontSizeMedium
+                    font.pixelSize: Math.round(Theme.fontSizeMedium * prayerManager.fontScale)
                     color: Theme.primaryColor
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: Theme.fontSizeExtraSmall
                 }
 
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: Math.max(160, page.width * 0.42)
-                    height: Math.round(Theme.itemSizeSmall * 0.85)
+                    width: Math.min(parent.width, Math.max(160, page.width * 0.42, countdownBadgeLbl.implicitWidth + Theme.paddingLarge * 2))
+                    height: Math.max(Math.round(Theme.itemSizeSmall * 0.85), countdownBadgeLbl.implicitHeight + Theme.paddingSmall * 2)
                     radius: Theme.paddingSmall
-                    color: inPreAlert ? Theme.rgba("#f44336", 0.15) : Theme.rgba(Theme.highlightBackgroundColor, 0.12)
-                    border.color: inPreAlert ? "#f44336" : Theme.rgba(Theme.highlightColor, 0.4)
+                    color: inPreAlert ? Theme.rgba("#f44336", 0.15) : Theme.rgba(prayerManager.accentColor, 0.12)
+                    border.color: inPreAlert ? "#f44336" : Theme.rgba(prayerManager.accentColor, 0.4)
                     border.width: 1
 
                     Label {
+                        id: countdownBadgeLbl
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                         anchors.centerIn: parent
                         text: getCountdownBadge()
-                        font.pixelSize: Theme.fontSizeLarge
+                        font.pixelSize: Math.round(Theme.fontSizeLarge * prayerManager.fontScale)
                         font.bold: true
                         color: inPreAlert ? "#f44336" : Theme.primaryColor
                     }
@@ -1164,24 +1517,26 @@ Page {
                 Rectangle {
                     id: wisdomCard
                     width: parent.width
-                    height: Math.max(Math.round(Theme.itemSizeExtraSmall * 0.75), wisdomLabel.implicitHeight + Theme.paddingSmall * 2)
+                    height: Math.max(Math.round(Theme.itemSizeSmall * 0.9), wisdomLabel.implicitHeight + Theme.paddingSmall * 2)
                     anchors.centerIn: parent
                     radius: Theme.paddingSmall
-                    color: Theme.rgba(Theme.highlightBackgroundColor, 0.08)
-                    border.color: Theme.rgba(Theme.highlightColor, 0.2)
+                    color: Theme.rgba("#071526", 0.78)
+                    border.color: Theme.rgba(prayerManager.accentColor, 0.40)
                     border.width: 1
 
                     Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                         id: wisdomLabel
                         anchors {
                             left: parent.left
                             right: parent.right
                             verticalCenter: parent.verticalCenter
-                            margins: Theme.paddingSmall
+                            leftMargin: Theme.paddingMedium
+                            rightMargin: Theme.paddingMedium
                         }
                         text: dailyWisdomText
-                        font.pixelSize: Theme.fontSizeExtraSmall
-                        color: Theme.highlightColor
+                        font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                        color: "#FFFFFF"
                         wrapMode: Text.Wrap
                         horizontalAlignment: Text.AlignHCenter
                     }
@@ -1205,10 +1560,10 @@ Page {
                 Rectangle {
                     id: eventCard
                     width: parent.width
-                    height: Math.max(Math.round(Theme.itemSizeExtraSmall * 0.8), eventCol.implicitHeight + Theme.paddingSmall * 2)
+                    height: Math.max(Math.round(Theme.itemSizeExtraSmall * 0.8), eventCol.implicitHeight + Theme.paddingMedium * 1.5)
                     anchors.centerIn: parent
                     radius: Theme.paddingSmall
-                    color: Theme.rgba(Theme.highlightBackgroundColor, 0.12)
+                    color: Theme.rgba(prayerManager.accentColor, 0.12)
                     border.color: Theme.rgba("#e0a93b", 0.6)
                     border.width: 1
 
@@ -1239,6 +1594,7 @@ Page {
                                 height: Math.max(eventIcon.height, eventTitleLabel.height)
 
                                 Label {
+                                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                     id: eventIcon
                                     anchors {
                                         left: isRtl ? undefined : parent.left
@@ -1246,10 +1602,11 @@ Page {
                                         top: parent.top
                                     }
                                     text: "🕌"
-                                    font.pixelSize: Theme.fontSizeSmall
+                                    font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                                 }
 
                                 Label {
+                                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                     id: eventTitleLabel
                                     anchors {
                                         left: isRtl ? parent.left : eventIcon.right
@@ -1259,7 +1616,7 @@ Page {
                                         top: parent.top
                                     }
                                     text: prayerManager.isArabicLanguage ? prayerManager.islamicEventTitle : prayerManager.islamicEventBanner
-                                    font.pixelSize: Theme.fontSizeSmall
+                                    font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                                     color: "#e0a93b"
                                     font.bold: true
                                     wrapMode: Text.Wrap
@@ -1268,9 +1625,10 @@ Page {
                             }
 
                             Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                 width: parent.width
                                 text: isRtl ? "انقر هنا لقراءة المزيد..." : qsTr("Tap to read details...")
-                                font.pixelSize: Theme.fontSizeExtraSmall
+                                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                                 color: Theme.secondaryColor
                                 wrapMode: Text.Wrap
                                 horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
@@ -1305,7 +1663,7 @@ Page {
                 right: parent.right
             }
             height: 1
-            color: Theme.rgba(Theme.highlightColor, 0.15)
+            color: Theme.rgba(prayerManager.accentColor, 0.15)
         }
 
         Row {
@@ -1323,11 +1681,11 @@ Page {
                     sourceSize.width: Theme.iconSizeMedium
                     sourceSize.height: Theme.iconSizeMedium
                     fillMode: Image.PreserveAspectFit
-                    source: Qt.resolvedUrl("Images/Doaa.png")
+                    source: Qt.resolvedUrl("../icons/dua.svg")
                     highlighted: parent.highlighted
                     onStatusChanged: {
-                        if (status === Image.Error && source != Qt.resolvedUrl("../Images/Doaa.png")) {
-                            source = Qt.resolvedUrl("../Images/Doaa.png")
+                        if (status === Image.Error && source != Qt.resolvedUrl("Images/Doaa.png")) {
+                            source = Qt.resolvedUrl("Images/Doaa.png")
                         }
                     }
                 }

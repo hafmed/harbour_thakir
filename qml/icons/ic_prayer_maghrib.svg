@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="#FFD56B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Horizon line -->
+  <line x1="8" y1="46" x2="56" y2="46" />
+  <!-- Sun dipping below horizon -->
+  <path d="M20 46 A 14 14 0 0 1 44 46" fill="#FFD56B" fill-opacity="0.3" />
+  <!-- Twilight rays -->
+  <line x1="32" y1="26" x2="32" y2="34" />
+  <line x1="19" y1="29" x2="13" y2="23" />
+  <line x1="45" y1="29" x2="51" y2="23" />
+  <!-- Downward indicator arrow for sunset -->
+  <polyline points="28 10 32 15 36 10" stroke-width="3" />
+  <line x1="32" y1="4" x2="32" y2="15" stroke-width="3" />
+</svg>

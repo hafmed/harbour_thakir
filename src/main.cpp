@@ -719,12 +719,28 @@ int main(int argc, char *argv[])
     installAppTranslator(app);
 
     // Register all Quran and Arabic fonts globally so all QML components can resolve them
-    QFontDatabase::addApplicationFont(SailfishApp::pathTo("qml/fonts/UthmanicWarsh.ttf").toLocalFile());
-    QFontDatabase::addApplicationFont(SailfishApp::pathTo("qml/fonts/UthmanicHafs.otf").toLocalFile());
-    QFontDatabase::addApplicationFont(SailfishApp::pathTo("qml/fonts/UthmanTN.ttf").toLocalFile());
-    QFontDatabase::addApplicationFont(SailfishApp::pathTo("qml/fonts/UthmanTN-Bold.ttf").toLocalFile());
-    QFontDatabase::addApplicationFont(SailfishApp::pathTo("qml/fonts/AmiriQuran-Regular.ttf").toLocalFile());
-    QFontDatabase::addApplicationFont(SailfishApp::pathTo("qml/fonts/titles.ttf").toLocalFile());
+    const QStringList fontFiles = {
+        QStringLiteral("qml/fonts/UthmanicWarsh.ttf"),
+        QStringLiteral("qml/fonts/UthmanicHafs.otf"),
+        QStringLiteral("qml/fonts/UthmanTN.ttf"),
+        QStringLiteral("qml/fonts/UthmanTN-Bold.ttf"),
+        QStringLiteral("qml/fonts/AmiriQuran-Regular.ttf"),
+        QStringLiteral("qml/fonts/titles.ttf"),
+        QStringLiteral("qml/fonts/Cairo-Regular.ttf"),
+        QStringLiteral("qml/fonts/Tajawal-Regular.ttf"),
+        QStringLiteral("qml/fonts/IBMPlexSansArabic-Regular.ttf"),
+        QStringLiteral("qml/fonts/ReadexPro-Regular.ttf"),
+        QStringLiteral("qml/fonts/NotoSansArabic-Regular.ttf"),
+        QStringLiteral("qml/fonts/Amiri-Regular.ttf"),
+        QStringLiteral("qml/fonts/NotoNaskhArabic-Regular.ttf"),
+        QStringLiteral("qml/fonts/ScheherazadeNew-Regular.ttf")
+    };
+    for (const QString &f : fontFiles) {
+        QUrl u = SailfishApp::pathTo(f);
+        if (u.isLocalFile()) {
+            QFontDatabase::addApplicationFont(u.toLocalFile());
+        }
+    }
 
     QQuickView *view = SailfishApp::createView();
 
@@ -772,6 +788,13 @@ int main(int argc, char *argv[])
     QuranManager quranManager;
     view->rootContext()->setContextProperty("quranManager", &quranManager);
     view->engine()->addImageProvider(QStringLiteral("quranpage"), new QuranPageImageProvider(&quranManager));
+
+    QObject::connect(&manager, &PrayerManager::cityChanged, &quranManager, [&quranManager, &manager]() {
+        quranManager.autoDetectRiwayahFromCity(manager.countryName(), manager.countryCode(), manager.timezoneId());
+    });
+    if (manager.hasCity()) {
+        quranManager.autoDetectRiwayahFromCity(manager.countryName(), manager.countryCode(), manager.timezoneId());
+    }
 
     view->setSource(SailfishApp::pathTo("qml/harbour-thakir.qml"));
     view->show();

@@ -97,8 +97,8 @@ Page {
                     width: (parent.width - Theme.paddingSmall * 2) / 3
                     height: Theme.itemSizeMedium * 1.05
                     radius: Theme.paddingSmall
-                    color: quranManager.darkMode ? "#141a24" : Theme.rgba(Theme.highlightColor, 0.05)
-                    border.color: Theme.rgba(Theme.highlightColor, 0.25)
+                    color: quranManager.darkMode ? "#141a24" : Theme.rgba(prayerManager.accentColor, 0.05)
+                    border.color: Theme.rgba(prayerManager.accentColor, 0.25)
                     border.width: 1
 
                     Column {
@@ -106,24 +106,27 @@ Page {
                         spacing: 2
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: formatNum(quranManager.getTodayListenedCount())
-                            font.pixelSize: Theme.fontSizeLarge
+                            font.pixelSize: Math.round(Theme.fontSizeLarge * prayerManager.fontScale)
                             font.bold: true
-                            color: Theme.highlightColor
+                            color: prayerManager.accentColor
                         }
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: isRtl ? "آيات اليوم" : qsTr("Today's Ayahs")
-                            font.pixelSize: Theme.fontSizeTiny
+                            font.pixelSize: Math.round(Theme.fontSizeTiny * prayerManager.fontScale)
                             color: Theme.primaryColor
                         }
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: isRtl ? "غير مكررة" : qsTr("Non-repeated")
-                            font.pixelSize: Theme.fontSizeTiny * 0.85
+                            font.pixelSize: Math.round(Theme.fontSizeTiny * 0.85 * prayerManager.fontScale)
                             color: Theme.secondaryColor
                         }
                     }
@@ -134,8 +137,8 @@ Page {
                     width: (parent.width - Theme.paddingSmall * 2) / 3
                     height: Theme.itemSizeMedium * 1.05
                     radius: Theme.paddingSmall
-                    color: quranManager.darkMode ? "#141a24" : Theme.rgba(Theme.highlightColor, 0.05)
-                    border.color: Theme.rgba(Theme.highlightColor, 0.25)
+                    color: quranManager.darkMode ? "#141a24" : Theme.rgba(prayerManager.accentColor, 0.05)
+                    border.color: Theme.rgba(prayerManager.accentColor, 0.25)
                     border.width: 1
 
                     Column {
@@ -143,24 +146,27 @@ Page {
                         spacing: 2
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: formatNum(quranManager.getTotalListenedCount())
-                            font.pixelSize: Theme.fontSizeLarge
+                            font.pixelSize: Math.round(Theme.fontSizeLarge * prayerManager.fontScale)
                             font.bold: true
                             color: "#30d158"
                         }
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: isRtl ? "إجمالي الآيات" : qsTr("Total Unique")
-                            font.pixelSize: Theme.fontSizeTiny
+                            font.pixelSize: Math.round(Theme.fontSizeTiny * prayerManager.fontScale)
                             color: Theme.primaryColor
                         }
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: isRtl ? "آية فريدة" : qsTr("Unique Ayahs")
-                            font.pixelSize: Theme.fontSizeTiny * 0.85
+                            font.pixelSize: Math.round(Theme.fontSizeTiny * 0.85 * prayerManager.fontScale)
                             color: Theme.secondaryColor
                         }
                     }
@@ -171,8 +177,8 @@ Page {
                     width: (parent.width - Theme.paddingSmall * 2) / 3
                     height: Theme.itemSizeMedium * 1.05
                     radius: Theme.paddingSmall
-                    color: quranManager.darkMode ? "#141a24" : Theme.rgba(Theme.highlightColor, 0.05)
-                    border.color: Theme.rgba(Theme.highlightColor, 0.25)
+                    color: quranManager.darkMode ? "#141a24" : Theme.rgba(prayerManager.accentColor, 0.05)
+                    border.color: Theme.rgba(prayerManager.accentColor, 0.25)
                     border.width: 1
 
                     Column {
@@ -180,24 +186,27 @@ Page {
                         spacing: 2
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: formatNum(statsList.length)
-                            font.pixelSize: Theme.fontSizeLarge
+                            font.pixelSize: Math.round(Theme.fontSizeLarge * prayerManager.fontScale)
                             font.bold: true
                             color: "#0a84ff"
                         }
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: isRtl ? "أيام الاستماع" : qsTr("Active Days")
-                            font.pixelSize: Theme.fontSizeTiny
+                            font.pixelSize: Math.round(Theme.fontSizeTiny * prayerManager.fontScale)
                             color: Theme.primaryColor
                         }
 
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: isRtl ? "يوم مسجل" : qsTr("Days recorded")
-                            font.pixelSize: Theme.fontSizeTiny * 0.85
+                            font.pixelSize: Math.round(Theme.fontSizeTiny * 0.85 * prayerManager.fontScale)
                             color: Theme.secondaryColor
                         }
                     }
@@ -213,7 +222,7 @@ Page {
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 anchors.horizontalCenter: parent.horizontalCenter
                 height: Theme.itemSizeExtraSmall * 0.85
-                color: quranManager.darkMode ? "#1b2230" : Theme.rgba(Theme.highlightColor, 0.15)
+                color: quranManager.darkMode ? "#1b2230" : Theme.rgba(prayerManager.accentColor, 0.15)
                 radius: 4
                 visible: statsList.length > 0
 
@@ -224,31 +233,34 @@ Page {
                     layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
 
                     Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                         width: parent.width * 0.40
                         text: isRtl ? "التاريخ" : qsTr("Date")
-                        font.pixelSize: Theme.fontSizeExtraSmall
+                        font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                         font.bold: true
-                        color: Theme.highlightColor
+                        color: prayerManager.accentColor
                         anchors.verticalCenter: parent.verticalCenter
                         horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                     }
 
                     Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                         width: parent.width * 0.30
                         text: isRtl ? "اليوم" : qsTr("Day")
-                        font.pixelSize: Theme.fontSizeExtraSmall
+                        font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                         font.bold: true
-                        color: Theme.highlightColor
+                        color: prayerManager.accentColor
                         anchors.verticalCenter: parent.verticalCenter
                         horizontalAlignment: Text.AlignHCenter
                     }
 
                     Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                         width: parent.width * 0.30
                         text: isRtl ? "الآيات المستمعة" : qsTr("Ayahs Listened")
-                        font.pixelSize: Theme.fontSizeExtraSmall
+                        font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                         font.bold: true
-                        color: Theme.highlightColor
+                        color: prayerManager.accentColor
                         anchors.verticalCenter: parent.verticalCenter
                         horizontalAlignment: isRtl ? Text.AlignLeft : Text.AlignRight
                     }
@@ -280,9 +292,10 @@ Page {
 
                         // 1. Date
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             width: parent.width * 0.40
                             text: formatNum(modelData.date)
-                            font.pixelSize: Theme.fontSizeExtraSmall
+                            font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                             font.bold: true
                             color: Theme.primaryColor
                             anchors.verticalCenter: parent.verticalCenter
@@ -291,9 +304,10 @@ Page {
 
                         // 2. Day of Week
                         Label {
+                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                             width: parent.width * 0.30
                             text: dayName(modelData.dayOfWeek)
-                            font.pixelSize: Theme.fontSizeTiny
+                            font.pixelSize: Math.round(Theme.fontSizeTiny * prayerManager.fontScale)
                             color: Theme.secondaryColor
                             anchors.verticalCenter: parent.verticalCenter
                             horizontalAlignment: Text.AlignHCenter
@@ -316,19 +330,20 @@ Page {
                                 width: cntLabel.width + Theme.paddingSmall * 1.5
                                 height: cntLabel.height + 4
                                 radius: 4
-                                color: Theme.rgba(Theme.highlightColor, 0.15)
-                                border.color: Theme.rgba(Theme.highlightColor, 0.4)
+                                color: Theme.rgba(prayerManager.accentColor, 0.15)
+                                border.color: Theme.rgba(prayerManager.accentColor, 0.4)
                                 border.width: 1
 
                                 Label {
+                                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                     id: cntLabel
                                     anchors.centerIn: parent
                                     text: isRtl
                                           ? (formatNum(modelData.count) + " آية")
                                           : (modelData.count + " v")
-                                    font.pixelSize: Theme.fontSizeExtraSmall
+                                    font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                                     font.bold: true
-                                    color: Theme.highlightColor
+                                    color: prayerManager.accentColor
                                 }
                             }
                         }
@@ -356,11 +371,12 @@ Page {
                     }
 
                     Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                         width: parent.width
                         text: isRtl
                               ? "لا يوجد سجل استماع مسجل بعد.\nيتم تسجيل كل آية كريمة تستمع إليها (دون تكرار) تلقائياً لكل يوم، وتبقى محفوظة في الإعدادات."
                               : qsTr("No listening history recorded yet.\nEvery unique ayah you listen to is recorded automatically each day and stored in settings.")
-                        font.pixelSize: Theme.fontSizeSmall
+                        font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                         color: Theme.secondaryColor
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.Wrap

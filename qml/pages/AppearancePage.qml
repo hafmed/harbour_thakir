@@ -19,7 +19,274 @@ Page {
             spacing: Theme.paddingMedium
 
             PageHeader {
-                title: isRtl ? "المظهر والخلفية" : qsTr("Appearance & Background")
+                title: isRtl ? "المظهر ولون السمة" : qsTr("Appearance & Theme Color")
+            }
+
+            SectionHeader {
+                text: isRtl ? "لون التمييز والمظهر" : qsTr("Theme & Accent Color")
+            }
+
+            Label {
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
+                color: Theme.secondaryColor
+                horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
+                text: isRtl
+                      ? "اختر لون التمييز المفضل لديك لتخصيص واجهة التطبيق والبطاقات وشريط التقدم:"
+                      : qsTr("Choose your favorite bright accent color for the app interface, active prayer cards, and progress bar:")
+            }
+
+            Grid {
+                id: colorGrid
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                anchors.horizontalCenter: parent.horizontalCenter
+                columns: prayerManager.fontScale >= 1.25 ? 1 : 2
+                spacing: Theme.paddingMedium
+
+                Repeater {
+                    model: [
+                        { name: isRtl ? "الأزرق السماوي" : qsTr("Azure Blue"), hex: "#13ACF3", desc: isRtl ? "أزرق سماوي مشرق" : qsTr("Bright azure blue") },
+                        { name: isRtl ? "الأخضر الزمردي" : qsTr("Islamic Emerald"), hex: "#00E676", desc: isRtl ? "أخضر إسلامي مشرق" : qsTr("Sacred bright green") },
+                        { name: isRtl ? "الفيروزي الفارسي" : qsTr("Persian Turquoise"), hex: "#00E5FF", desc: isRtl ? "فيروزي مضيء وناصع" : qsTr("Luminous jewel cyan") },
+                        { name: isRtl ? "الذهبي الملكي" : qsTr("Minaret Gold"), hex: "#FFB300", desc: isRtl ? "الافتراضي • ذهب دافئ للمآذن والكعبة" : qsTr("Default • Radiant golden amber") },
+                        { name: isRtl ? "عنبر الغروب" : qsTr("Sunset Amber"), hex: "#FF7043", desc: isRtl ? "شفق دافئ ومتألق" : qsTr("Twilight coral amber") },
+                        { name: isRtl ? "البنفسجي الملكي" : qsTr("Royal Amethyst"), hex: "#B388FF", desc: isRtl ? "أرجواني ملكي فاخر" : qsTr("Luxurious spiritual violet") },
+                        { name: isRtl ? "النعناعي المضيء" : qsTr("Luminous Mint"), hex: "#00E6B8", desc: isRtl ? "نعناعي نضر ومريح" : qsTr("Crisp refreshing mint") },
+                        { name: isRtl ? "الوردي الياقوتي" : qsTr("Ruby Rose"), hex: "#FF4081", desc: isRtl ? "وردي ياقوتي زاهٍ" : qsTr("Vibrant bright blossom") }
+                    ]
+
+                    delegate: BackgroundItem {
+                        id: colorItem
+                        width: (parent.width - (colorGrid.columns - 1) * Theme.paddingMedium) / colorGrid.columns
+                        height: Math.max(Math.round((colorGrid.columns === 1 ? Theme.itemSizeSmall * 1.15 : Theme.itemSizeMedium * 1.25)), colorCol.implicitHeight + Theme.paddingSmall * 2)
+                        property bool isSelected: prayerManager.accentColor.toUpperCase() === modelData.hex.toUpperCase()
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: Theme.paddingSmall
+                            color: isSelected ? Theme.rgba(modelData.hex, 0.20) : Theme.rgba(Theme.primaryColor, 0.05)
+                            border.color: isSelected ? modelData.hex : Theme.rgba(Theme.secondaryColor, 0.25)
+                            border.width: isSelected ? 2 : 1
+
+                            Row {
+                                anchors.fill: parent
+                                anchors.margins: Theme.paddingSmall
+                                spacing: Theme.paddingSmall
+                                layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
+
+                                Rectangle {
+                                    id: swatchRect
+                                    width: Math.round(Theme.iconSizeSmall * 0.9)
+                                    height: width
+                                    radius: width / 2
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    color: modelData.hex
+                                    border.color: isSelected ? "#FFFFFF" : Theme.rgba("#000000", 0.3)
+                                    border.width: isSelected ? 2 : 1
+
+                                    Label {
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                        visible: isSelected
+                                        anchors.centerIn: parent
+                                        text: "✓"
+                                        color: (modelData.hex === "#FFB300" || modelData.hex === "#00E676" || modelData.hex === "#00E5FF" || modelData.hex === "#00E6B8") ? "#000000" : "#FFFFFF"
+                                        font.bold: true
+                                        font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
+                                    }
+                                }
+
+                                Column {
+                                    id: colorCol
+                                    width: Math.max(0, parent.width - swatchRect.width - Theme.paddingSmall)
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 2
+
+                                    Label {
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                        width: parent.width
+                                        text: modelData.name
+                                        font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
+                                        font.bold: isSelected
+                                        color: isSelected ? modelData.hex : Theme.primaryColor
+                                        wrapMode: Text.Wrap
+                                        maximumLineCount: 2
+                                        horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
+                                    }
+
+                                    Label {
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                        width: parent.width
+                                        text: modelData.desc
+                                        font.pixelSize: Math.round(Theme.fontSizeTiny * prayerManager.fontScale)
+                                        color: Theme.secondaryColor
+                                        wrapMode: Text.Wrap
+                                        maximumLineCount: 3
+                                        horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
+                                    }
+                                }
+                            }
+                        }
+
+                        onClicked: {
+                            prayerManager.accentColor = modelData.hex
+                        }
+                    }
+                }
+            }
+
+            Item {
+                width: parent.width
+                height: Theme.paddingSmall
+            }
+
+            SectionHeader {
+                text: isRtl ? "حجم الخط (تسهيل القراءة لضعاف البصر)" : qsTr("Text Size (Low Vision)")
+            }
+
+            Label {
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
+                color: Theme.secondaryColor
+                horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
+                text: isRtl
+                      ? "تكبير حجم نصوص واجهة التطبيق لسهولة القراءة لضعاف البصر:"
+                      : qsTr("Increase the interface text size for easier reading and low-vision accessibility:")
+            }
+
+            Item { width: 1; height: Theme.paddingSmall }
+
+            Row {
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: Theme.paddingSmall
+                layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
+
+                Repeater {
+                    model: [
+                        { label: isRtl ? "عادي" : qsTr("Normal"), scale: 1.0 },
+                        { label: isRtl ? "كبير" : qsTr("Large"), scale: 1.15 },
+                        { label: isRtl ? "كبير جداً" : qsTr("X-Large"), scale: 1.30 },
+                        { label: isRtl ? "أقصى" : qsTr("Max"), scale: 1.45 }
+                    ]
+
+                    delegate: BackgroundItem {
+                        width: (parent.width - 3 * Theme.paddingSmall) / 4
+                        height: Math.max(Theme.itemSizeSmall, presetLbl.implicitHeight + Theme.paddingMedium)
+                        property bool isPresetSelected: Math.abs(prayerManager.fontScale - modelData.scale) < 0.025
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: Theme.paddingSmall
+                            color: isPresetSelected ? Theme.rgba(prayerManager.accentColor, 0.22) : Theme.rgba(Theme.primaryColor, 0.06)
+                            border.color: isPresetSelected ? prayerManager.accentColor : Theme.rgba(Theme.secondaryColor, 0.25)
+                            border.width: isPresetSelected ? 2 : 1
+
+                            Label {
+                                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                id: presetLbl
+                                anchors.centerIn: parent
+                                width: parent.width - 8
+                                horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.Wrap
+                                text: modelData.label + "\n" + prayerManager.formatDigits(Math.round(modelData.scale * 100).toString()) + "%"
+                                font.pixelSize: Theme.fontSizeExtraSmall
+                                font.bold: isPresetSelected
+                                color: isPresetSelected ? prayerManager.accentColor : Theme.primaryColor
+                            }
+                        }
+
+                        onClicked: {
+                            prayerManager.fontScale = modelData.scale
+                        }
+                    }
+                }
+            }
+
+            Item { width: 1; height: Theme.paddingLarge }
+
+            Row {
+                id: fontSliderRow
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: Theme.paddingSmall
+
+                IconButton {
+                    id: decFontBtn
+                    anchors.verticalCenter: parent.verticalCenter
+                    icon.source: "image://theme/icon-m-remove"
+                    enabled: prayerManager.fontScale > 1.001
+                    onClicked: prayerManager.fontScale = Math.max(1.0, Math.round((prayerManager.fontScale - 0.05) * 20) / 20)
+                }
+
+                Slider {
+                    width: Math.max(0, fontSliderRow.width - decFontBtn.width - incFontBtn.width - fontSliderRow.spacing * 2)
+                    anchors.verticalCenter: parent.verticalCenter
+                    label: isRtl ? "حجم نصوص التطبيق" : qsTr("Interface Text Size")
+                    minimumValue: 1.0
+                    maximumValue: 1.5
+                    stepSize: 0.05
+                    value: prayerManager.fontScale
+                    valueText: prayerManager.formatDigits(Math.round(value * 100).toString()) + "%"
+                    onSliderValueChanged: {
+                        prayerManager.fontScale = Math.round(value * 20) / 20
+                    }
+                }
+
+                IconButton {
+                    id: incFontBtn
+                    anchors.verticalCenter: parent.verticalCenter
+                    icon.source: "image://theme/icon-m-add"
+                    enabled: prayerManager.fontScale < 1.499
+                    onClicked: prayerManager.fontScale = Math.min(1.5, Math.round((prayerManager.fontScale + 0.05) * 20) / 20)
+                }
+            }
+
+            Rectangle {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                height: previewCol.implicitHeight + Theme.paddingMedium * 2
+                radius: Theme.paddingSmall
+                color: Theme.rgba(Theme.primaryColor, 0.05)
+                border.color: Theme.rgba(prayerManager.accentColor, 0.35)
+                border.width: 1
+
+                Column {
+                    id: previewCol
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.margins: Theme.paddingMedium
+                    spacing: Theme.paddingSmall / 2
+
+                    Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
+                        font.pixelSize: Math.round(Theme.fontSizeMedium * prayerManager.fontScale)
+                        font.bold: true
+                        color: prayerManager.accentColor
+                        text: isRtl ? "معاينة: الصلاة القادمة • الفجر" : qsTr("Preview: Next Prayer • Fajr")
+                    }
+
+                    Label {
+                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
+                        font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                        color: Theme.primaryColor
+                        text: isRtl
+                              ? "هذا مثال على وضوح النصوص في القوائم والأوقات والإعدادات."
+                              : qsTr("This is how text appears across menus, prayer times, and settings.")
+                    }
+                }
             }
 
             SectionHeader {
@@ -134,21 +401,21 @@ Page {
                         {
                             idx: 15,
                             name: isRtl ? "الفن الإسلامي المتناسق للواجهة (فكتور SVG)" : qsTr("Harmonious Home Islamic Art (SVG)"),
-                            desc: isRtl ? "تصميم فكتور خاص متناسق مع عناصر الواجهة: قوس أندلسي ومصباح مذهب بالأعلى، مئذنتان تؤطران الجوانب، شمسة هندسية، وقبة المسجد بالأسفل" : qsTr("Custom vector tailored to home layout: top Moorish arch with lantern, framing side minarets, subtle central girih, and bottom mosque dome"),
+                            desc: isRtl ? "أقواس أندلسية ومآذن وقبة متناسقة مع عناصر الواجهة" : qsTr("Custom vector tailored to home layout with arches and minarets"),
                             tag: "SVG",
                             image: "../Images/bg_islamic_art_layout.svg"
                         },
                         {
                             idx: 16,
                             name: isRtl ? "سجادة المسجد الزمردية (فكتور SVG)" : qsTr("Mosque Carpet Emerald (SVG)"),
-                            desc: isRtl ? "تصميم فكتور مستوحى من سجادة صلاة المسجد: شريط الصف العاجي، أزهار بقلب ياقوتي، وإطارات متناسقة مع واجهة التطبيق" : qsTr("Vector inspired by mosque prayer carpet: ivory cartouche row bands, ruby-centered floral medallions, and layout-aligned borders"),
+                            desc: isRtl ? "نقوش إسلامية وزخارف مستوحاة من سجادة الصلاة" : qsTr("Vector inspired by mosque prayer carpet with elegant motifs"),
                             tag: "SVG",
                             image: "../Images/bg_mosque_carpet.svg"
                         },
                         {
                             idx: 17,
                             name: isRtl ? "جامع الجزائر الأعظم (صورة HD)" : qsTr("Great Mosque of Algiers (Photo HD)"),
-                            desc: isRtl ? "صرح جامع الجزائر الأعظم بمئذنته الشاهقة وقبته الكبرى وإطلالته على خليج الجزائر (افتراضي للجزائر)" : qsTr("Djamaa el Djazaïr with its iconic soaring minaret and grand dome overlooking the Bay of Algiers (Default for Algeria)"),
+                            desc: isRtl ? "مئذنته الشاهقة وقبته الكبرى بإطلالة على خليج الجزائر" : qsTr("Iconic soaring minaret and grand dome overlooking the Bay of Algiers"),
                             tag: "HD",
                             image: "../Images/bg_djamaa_el_djazair.jpg"
                         },
@@ -164,15 +431,15 @@ Page {
                     delegate: BackgroundItem {
                         id: bgChoiceItem
                         width: parent.width
-                        height: Theme.itemSizeMedium * 1.15
+                        height: Math.max(Math.round(Theme.itemSizeMedium * 1.45), detailsCol.implicitHeight + Theme.paddingMedium * 2)
                         highlighted: down || isSelected
                         property bool isSelected: prayerManager.backgroundImage === modelData.idx
 
                         Rectangle {
                             anchors.fill: parent
                             radius: Theme.paddingSmall
-                            color: isSelected ? Theme.rgba(Theme.highlightBackgroundColor, 0.20) : Theme.rgba(Theme.primaryColor, 0.05)
-                            border.color: isSelected ? Theme.highlightColor : Theme.rgba(Theme.secondaryColor, 0.25)
+                            color: isSelected ? Theme.rgba(prayerManager.accentColor, 0.20) : Theme.rgba(Theme.primaryColor, 0.05)
+                            border.color: isSelected ? prayerManager.accentColor : Theme.rgba(Theme.secondaryColor, 0.25)
                             border.width: isSelected ? 2 : 1
 
                             Row {
@@ -183,12 +450,13 @@ Page {
 
                                 // Thumbnail preview
                                 Rectangle {
-                                    width: height * 0.65
+                                    id: thumbRect
+                                    width: Math.round(Theme.itemSizeMedium * 1.45 * 0.65)
                                     height: parent.height
                                     radius: Theme.paddingSmall / 2
                                     clip: true
                                     color: "#0a141e"
-                                    border.color: isSelected ? Theme.highlightColor : Theme.rgba(Theme.secondaryColor, 0.3)
+                                    border.color: isSelected ? prayerManager.accentColor : Theme.rgba(Theme.secondaryColor, 0.3)
                                     border.width: 1
 
                                     Image {
@@ -200,12 +468,31 @@ Page {
                                         asynchronous: true
                                     }
 
-                                    Label {
+                                    Item {
                                         visible: modelData.image.length === 0
                                         anchors.centerIn: parent
-                                        text: "✕"
-                                        font.pixelSize: Theme.fontSizeMedium
-                                        color: Theme.secondaryColor
+                                        width: 20
+                                        height: 20
+
+                                        Rectangle {
+                                            width: parent.width
+                                            height: 2.5
+                                            radius: 1.25
+                                            color: Theme.secondaryColor
+                                            anchors.centerIn: parent
+                                            rotation: 45
+                                            antialiasing: true
+                                        }
+
+                                        Rectangle {
+                                            width: parent.width
+                                            height: 2.5
+                                            radius: 1.25
+                                            color: Theme.secondaryColor
+                                            anchors.centerIn: parent
+                                            rotation: -45
+                                            antialiasing: true
+                                        }
                                     }
 
                                     Rectangle {
@@ -218,9 +505,10 @@ Page {
                                         width: 28
                                         height: 14
                                         radius: 2
-                                        color: modelData.tag === "SVG" ? "#e0a93b" : (modelData.tag === "HD" ? "#4caf50" : Theme.rgba(Theme.highlightColor, 0.7))
+                                        color: modelData.tag === "SVG" ? "#e0a93b" : (modelData.tag === "HD" ? "#4caf50" : Theme.rgba(prayerManager.accentColor, 0.7))
 
                                         Label {
+                                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                             anchors.centerIn: parent
                                             text: modelData.tag ? modelData.tag : ""
                                             font.pixelSize: 9
@@ -232,26 +520,31 @@ Page {
 
                                 // Details
                                 Column {
-                                    width: parent.width - (parent.height * 0.65) - selectIcon.width - Theme.paddingMedium * 2
+                                    id: detailsCol
+                                    width: Math.max(0, parent.width - thumbRect.width - selectIcon.width - Theme.paddingMedium * 2)
                                     anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 2
+                                    spacing: Theme.paddingSmall / 2
 
                                     Label {
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                         width: parent.width
                                         text: modelData.name
-                                        font.pixelSize: Theme.fontSizeSmall
+                                        font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                                         font.bold: isSelected
-                                        color: isSelected ? Theme.highlightColor : Theme.primaryColor
-                                        truncationMode: TruncationMode.Fade
+                                        color: isSelected ? prayerManager.accentColor : Theme.primaryColor
+                                        wrapMode: Text.Wrap
+                                        maximumLineCount: 2
                                         horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                                     }
 
                                     Label {
+                                        font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                                         width: parent.width
                                         text: modelData.desc
-                                        font.pixelSize: Theme.fontSizeExtraSmall
+                                        font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                                         color: Theme.secondaryColor
-                                        truncationMode: TruncationMode.Fade
+                                        wrapMode: Text.Wrap
+                                        maximumLineCount: 3
                                         horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                                     }
                                 }
@@ -261,7 +554,7 @@ Page {
                                     id: selectIcon
                                     anchors.verticalCenter: parent.verticalCenter
                                     source: isSelected ? "image://theme/icon-m-accept" : ""
-                                    color: Theme.highlightColor
+                                    color: prayerManager.accentColor
                                     width: Theme.iconSizeSmall
                                     height: Theme.iconSizeSmall
                                 }
@@ -299,15 +592,145 @@ Page {
                 }
 
                 Label {
+                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                     x: Theme.horizontalPageMargin
                     width: parent.width - 2 * Theme.horizontalPageMargin
                     wrapMode: Text.Wrap
-                    font.pixelSize: Theme.fontSizeExtraSmall
+                    font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
                     color: Theme.secondaryColor
                     horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
                     text: isRtl
                           ? prayerManager.formatDigits("تلميح: درجة شفافية بين 25% و 45% تمنح مظهراً راقياً ومريحاً للعين دون التأثير على وضوح أوقات الصلاة.")
                           : qsTr("Tip: An opacity between 25% and 45% delivers a crisp luxury look while keeping all prayer texts perfectly readable.")
+                }
+            }
+
+            // Arabic Font Selection (Classical & Modern)
+            Column {
+                width: parent.width
+                spacing: Theme.paddingSmall
+
+                SectionHeader {
+                    text: isRtl ? "الخط العربي (عصري وكلاسيكي)" : qsTr("Arabic Font (Modern & Classical)")
+                }
+
+                Label {
+                    font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                    x: Theme.horizontalPageMargin
+                    width: parent.width - 2 * Theme.horizontalPageMargin
+                    wrapMode: Text.Wrap
+                    font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
+                    color: Theme.secondaryColor
+                    horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
+                    text: isRtl
+                          ? "اختر خط واجهة التطبيق والأذكار والأحاديث (يبقى خط المصحف الشريف عثمانياً أصلياً)."
+                          : qsTr("Choose the font for app UI, Athkar, and Hadith (Mushaf text stays in its authentic Uthmani script).")
+                }
+
+                Repeater {
+                    model: [
+                        { key: "system",       nameAr: "خط النظام",            nameEn: "System Font",           catAr: "النظام",           catEn: "System",          file: "",                                     family: "" },
+                        { key: "cairo",        nameAr: "القاهرة (Cairo)",      nameEn: "Cairo",                 catAr: "عصري • افتراضي",   catEn: "Modern • Default", file: "../fonts/Cairo-Regular.ttf",           family: "Cairo" },
+                        { key: "tajawal",      nameAr: "تجوال (Tajawal)",      nameEn: "Tajawal",               catAr: "عصري",             catEn: "Modern",           file: "../fonts/Tajawal-Regular.ttf",         family: "Tajawal" },
+                        { key: "ibmplex",      nameAr: "آي بي إم بليكس",       nameEn: "IBM Plex Sans Arabic",  catAr: "عصري",             catEn: "Modern",           file: "../fonts/IBMPlexSansArabic-Regular.ttf", family: "IBM Plex Sans Arabic" },
+                        { key: "readex",       nameAr: "ريدكس برو (Readex)",   nameEn: "Readex Pro",            catAr: "عصري",             catEn: "Modern",           file: "../fonts/ReadexPro-Regular.ttf",       family: "Readex Pro" },
+                        { key: "notosans",     nameAr: "نوتو سانس العربي",     nameEn: "Noto Sans Arabic",      catAr: "عصري",             catEn: "Modern",           file: "../fonts/NotoSansArabic-Regular.ttf",  family: "Noto Sans Arabic" },
+                        { key: "amiri",        nameAr: "أميري (Amiri)",        nameEn: "Amiri",                 catAr: "كلاسيكي",          catEn: "Classical",        file: "../fonts/Amiri-Regular.ttf",           family: "Amiri" },
+                        { key: "notonaskh",    nameAr: "نوتو نسخ العربي",      nameEn: "Noto Naskh Arabic",     catAr: "كلاسيكي",          catEn: "Classical",        file: "../fonts/NotoNaskhArabic-Regular.ttf", family: "Noto Naskh Arabic" },
+                        { key: "scheherazade", nameAr: "شهرزاد نيو",           nameEn: "Scheherazade New",      catAr: "كلاسيكي",          catEn: "Classical",        file: "../fonts/ScheherazadeNew-Regular.ttf", family: "Scheherazade New" }
+                    ]
+
+                    delegate: BackgroundItem {
+                        id: fontRow
+                        width: parent.width
+                        height: fontCardCol.implicitHeight + Theme.paddingMedium * 1.5
+                        readonly property bool isSelected: prayerManager.arabicFont === modelData.key
+
+                        FontLoader {
+                            id: previewLoader
+                            source: modelData.file ? Qt.resolvedUrl(modelData.file) : ""
+                        }
+
+                        onClicked: {
+                            prayerManager.arabicFont = modelData.key
+                        }
+
+                        Rectangle {
+                            anchors {
+                                fill: parent
+                                leftMargin: Theme.horizontalPageMargin
+                                rightMargin: Theme.horizontalPageMargin
+                                topMargin: 2
+                                bottomMargin: 2
+                            }
+                            radius: Theme.paddingSmall
+                            color: fontRow.isSelected
+                                   ? Theme.rgba(prayerManager.accentColor, 0.20)
+                                   : Theme.rgba(Theme.primaryColor, 0.05)
+                            border.color: fontRow.isSelected
+                                          ? prayerManager.accentColor
+                                          : Theme.rgba(Theme.primaryColor, 0.16)
+                            border.width: fontRow.isSelected ? 2 : 1
+
+                            Row {
+                                anchors {
+                                    fill: parent
+                                    leftMargin: Theme.paddingMedium
+                                    rightMargin: Theme.paddingMedium
+                                }
+                                spacing: Theme.paddingSmall
+                                layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
+
+                                Column {
+                                    id: fontCardCol
+                                    width: parent.width - fontCheckIcon.width - parent.spacing
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 2
+
+                                    Flow {
+                                        width: parent.width
+                                        spacing: Theme.paddingSmall
+                                        layoutDirection: isRtl ? Qt.RightToLeft : Qt.LeftToRight
+
+                                        Text {
+                                            text: isRtl ? modelData.nameAr : modelData.nameEn
+                                            font.family: previewLoader.status === FontLoader.Ready ? previewLoader.name : modelData.family
+                                            font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                                            font.bold: true
+                                            color: fontRow.isSelected ? prayerManager.accentColor : Theme.primaryColor
+                                        }
+
+                                        Text {
+                                            font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
+                                            text: "• " + (isRtl ? modelData.catAr : modelData.catEn)
+                                            font.pixelSize: Math.round(Theme.fontSizeExtraSmall * prayerManager.fontScale)
+                                            color: Theme.secondaryColor
+                                        }
+                                    }
+
+                                    Text {
+                                        width: parent.width
+                                        text: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ • أوقات الصلاة والأذكار"
+                                        font.family: previewLoader.status === FontLoader.Ready ? previewLoader.name : modelData.family
+                                        font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
+                                        color: Theme.secondaryColor
+                                        elide: Text.ElideRight
+                                        horizontalAlignment: isRtl ? Text.AlignRight : Text.AlignLeft
+                                    }
+                                }
+
+                                Image {
+                                    id: fontCheckIcon
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: Theme.iconSizeSmall * 0.8
+                                    height: width
+                                    sourceSize: Qt.size(width, height)
+                                    source: fontRow.isSelected ? "image://theme/icon-m-accept" : ""
+                                    visible: fontRow.isSelected
+                                }
+                            }
+                        }
+                    }
                 }
             }
 

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="#FFD56B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Crescent moon -->
+  <path d="M38 12 C24 14 14 26 14 40 C14 54 26 62 38 60 C30 54 26 44 28 34 C30 24 38 16 46 14 C43 13 40 12 38 12 Z" fill="#FFD56B" fill-opacity="0.3" />
+  <!-- Primary star -->
+  <path d="M46 18 L47.5 22 L51.5 23.5 L47.5 25 L46 29 L44.5 25 L40.5 23.5 L44.5 22 Z" fill="#FFD56B" stroke-width="1" />
+  <!-- Secondary star -->
+  <path d="M52 35 L53 37.5 L55.5 38.5 L53 39.5 L52 42 L51 39.5 L48.5 38.5 L51 37.5 Z" fill="#FFD56B" stroke-width="1" />
+</svg>

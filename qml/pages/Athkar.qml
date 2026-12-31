@@ -116,13 +116,20 @@ Page {
         return resolved
     }
 
+    function formatAudioSource(p) {
+        if (!p) return ""
+        if (p.indexOf("://") !== -1) return p
+        if (p.charAt(0) === "/") return "file://" + p
+        return "file:///" + p
+    }
+
     Timer {
         id: nextTrackTimer
         interval: 150
         repeat: false
         onTriggered: {
             if (isPlaying && playlistIndex < playlist.length) {
-                athkarPlayer.source = playlist[playlistIndex]
+                athkarPlayer.source = formatAudioSource(playlist[playlistIndex])
                 athkarPlayer.play()
             }
         }
@@ -140,7 +147,7 @@ Page {
                 } else {
                     stopAthkar()
                 }
-            } else if (status === Audio.LoadedMedia) {
+            } else if (status === Audio.Loaded) {
                 if (isPlaying && playbackState !== Audio.PlayingState) {
                     play()
                 }
@@ -185,7 +192,7 @@ Page {
         if (playlist.length > 0) {
             isPlaying = true
             athkarPlayer.stop()
-            athkarPlayer.source = playlist[0]
+            athkarPlayer.source = formatAudioSource(playlist[0])
             athkarPlayer.play()
         }
     }
@@ -217,6 +224,19 @@ Page {
                 title: qsTr("Listening to some Athkar: ")
             }
 
+            Button {
+                anchors.horizontalCenter: parent.horizontalCenter
+                preferredWidth: Math.min(parent.width - 2 * Theme.horizontalPageMargin, Theme.buttonWidthLarge * 1.15)
+                text: (Qt.application.layoutDirection === Qt.RightToLeft || prayerManager.isArabicLanguage)
+                      ? "الأربعون النووية (42 حديثاً)"
+                      : qsTr("Forty Nawawi (42 Hadiths)")
+                color: prayerManager.accentColor
+                onClicked: {
+                    stopAthkar()
+                    pageStack.push(Qt.resolvedUrl("FortyNawawiPage.qml"))
+                }
+            }
+
             Row {
                 id: iconButtons
                 spacing: Theme.paddingLarge
@@ -243,11 +263,12 @@ Page {
             }
 
             Label {
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: (playlist.length > 1 && isPlaying)
                       ? (qsTr("Clip %1 of %2").arg(prayerManager.formatDigits((playlistIndex + 1).toString())).arg(prayerManager.formatDigits(playlist.length.toString())))
                       : ""
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: Math.round(Theme.fontSizeSmall * prayerManager.fontScale)
                 color: Theme.secondaryColor
                 visible: text.length > 0
             }
@@ -285,8 +306,8 @@ Page {
             }
 
             TextArea {
-                color: "orange"
-                font.family: "cursive"
+                color: prayerManager.accentColor
+                font.family: prayerManager.arabicFontFamily.length > 0 ? prayerManager.arabicFontFamily : Theme.fontFamily
                 width: parent.width
                 horizontalAlignment: Text.AlignJustify
                 text: textAthkar_text

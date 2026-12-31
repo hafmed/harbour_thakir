@@ -6,13 +6,23 @@
 #include <QDir>
 #include <QFile>
 #include <QVariant>
+#include <QHash>
+#include <QMutex>
+#include <QMutexLocker>
 #include <QDebug>
+#include <memory>
 
 class SettingsHelper
 {
 public:
     static QString settingsFilePath()
     {
+        QMutexLocker lock(&mutex());
+        static QString cachedPath;
+        if (!cachedPath.isEmpty()) {
+            return cachedPath;
+        }
+
         // Under Sailjail sandboxing with:
         //   OrganizationName=org.hafsoftdz
         //   ApplicationName=harbour-thakir
@@ -45,30 +55,104 @@ public:
             }
         }
 
-        return targetFile;
+        cachedPath = targetFile;
+        return cachedPath;
     }
 
     static void setValue(const QString &key, const QVariant &val)
     {
-        QSettings s(settingsFilePath(), QSettings::IniFormat);
-        s.setValue(key, val);
+        QMutexLocker lock(&mutex());
+        ensureLoaded();
+        QHash<QString, QVariant>::const_iterator it = cache().constFind(key);
+        if (it != cache().constEnd() && it.value() == val) {
+            return;
+        }
+        cache().insert(key, val);
+        settings()->setValue(key, val);
+        // Sync immediately so Sailfish's separate --check-and-play process sees changes.
+        settings()->sync();
     }
 
     static QVariant value(const QString &key, const QVariant &defaultValue = QVariant())
     {
-        QSettings s(settingsFilePath(), QSettings::IniFormat);
-        return s.value(key, defaultValue);
+        QMutexLocker lock(&mutex());
+        ensureLoaded();
+        QHash<QString, QVariant>::const_iterator it = cache().constFind(key);
+        if (it != cache().constEnd()) {
+            return it.value();
+        }
+        return defaultValue;
     }
 
     static bool contains(const QString &key)
     {
-        QSettings s(settingsFilePath(), QSettings::IniFormat);
-        return s.contains(key);
+        QMutexLocker lock(&mutex());
+        ensureLoaded();
+        return cache().contains(key);
+    }
+
+    static void remove(const QString &key)
+    {
+        QMutexLocker lock(&mutex());
+        ensureLoaded();
+        cache().remove(key);
+        settings()->remove(key);
+        settings()->sync();
+    }
+
+    static void reload()
+    {
+        QMutexLocker lock(&mutex());
+        settings()->sync();
+        cache().clear();
+        const QStringList keys = settings()->allKeys();
+        for (const QString &k : keys) {
+            cache().insert(k, settings()->value(k));
+        }
+        loaded() = true;
     }
 
     static void ensureSanity(QSettings &s)
     {
         Q_UNUSED(s);
+    }
+
+private:
+    static QMutex &mutex()
+    {
+        static QMutex m(QMutex::Recursive);
+        return m;
+    }
+
+    static QHash<QString, QVariant> &cache()
+    {
+        static QHash<QString, QVariant> c;
+        return c;
+    }
+
+    static bool &loaded()
+    {
+        static bool isLoaded = false;
+        return isLoaded;
+    }
+
+    static QSettings *settings()
+    {
+        static std::unique_ptr<QSettings> s;
+        if (!s) {
+            s.reset(new QSettings(settingsFilePath(), QSettings::IniFormat));
+        }
+        return s.get();
+    }
+
+    static void ensureLoaded()
+    {
+        if (loaded()) return;
+        const QStringList keys = settings()->allKeys();
+        for (const QString &k : keys) {
+            cache().insert(k, settings()->value(k));
+        }
+        loaded() = true;
     }
 };
 
